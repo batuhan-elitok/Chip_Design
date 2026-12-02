@@ -1,0 +1,6 @@
+scope=full_system
+top=aead_basys3_top
+part=xc7a35tcpg236-1
+system_clock_mhz=75.00
+wns_ns=+0.132
+whs_ns=+0.017

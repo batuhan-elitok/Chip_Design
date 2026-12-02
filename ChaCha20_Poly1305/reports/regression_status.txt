@@ -1,0 +1,12 @@
+tb_chacha_core=PASS | completed without failure marker
+tb_poly1305_core=PASS | completed without failure marker
+tb_aead_setup=PASS | completed without failure marker
+tb_aead_aad=PASS | completed without failure marker
+tb_aead_aad2=PASS | completed without failure marker
+tb_aead_text=PASS | completed without failure marker
+tb_aead_text_dec=PASS | completed without failure marker
+tb_aead_rfc=PASS | completed without failure marker
+tb_aead_verify=PASS | completed without failure marker
+tb_aead_throughput=PASS | completed without failure marker
+tb_aead_uart=PASS | completed without failure marker
+summary=11/11 PASS

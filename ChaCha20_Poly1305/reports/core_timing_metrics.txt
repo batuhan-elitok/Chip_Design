@@ -1,0 +1,9 @@
+revision=R_FINAL
+scope=core_ooc
+top=chacha20_poly1305_aead
+part=xc7a35tcpg236-1
+tight_constraint_period_ns=8.000
+wns_ns=-3.835
+whs_ns=+0.106
+critical_period_ns=11.835
+fmax_mhz=84.50

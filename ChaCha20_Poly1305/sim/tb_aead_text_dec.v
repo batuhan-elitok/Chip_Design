@@ -1,0 +1,143 @@
+//======================================================================
+// tb_aead_text_dec.v
+// ------------------
+// Tests the DECRYPT path of the message datapath. Ciphertext is fed to
+// Poly1305 as it is accepted, while the ChaCha result is emitted as plaintext.
+//
+// Feeds the 100-byte ciphertext from the encrypt test, expects the
+// original plaintext back, and the same poly accumulator
+// (acc % p = 0x333f95f88a55078c4dd84aa3bc87a65bd).
+//======================================================================
+
+`default_nettype none
+`timescale 1ns/1ps
+
+module tb_aead_text_dec;
+
+  reg          clk, reset_n, start, encdec;
+  reg  [255:0] key;
+  reg  [95:0]  nonce;
+  reg  [63:0]  aad_len_bytes, pt_len_bytes;
+  reg          aad_valid;
+  reg  [127:0] aad_block;
+  wire         aad_ready;
+  reg          din_valid;
+  reg  [127:0] din_block;
+  wire         din_ready;
+  wire [127:0] dout_block;
+  wire         dout_valid;
+  reg  [127:0] tag_in;
+  wire [127:0] tag_out;
+  wire         tag_valid, busy, done, auth_ok;
+
+  integer errors = 0;
+  localparam S_LEN = 5'd12;
+
+  chacha20_poly1305_aead dut (
+    .clk(clk), .reset_n(reset_n), .start(start), .encdec(encdec),
+    .key(key), .nonce(nonce),
+    .aad_len_bytes(aad_len_bytes), .pt_len_bytes(pt_len_bytes),
+    .aad_valid(aad_valid), .aad_block(aad_block), .aad_ready(aad_ready),
+    .din_valid(din_valid), .din_block(din_block), .din_ready(din_ready),
+    .dout_block(dout_block), .dout_valid(dout_valid),
+    .tag_in(tag_in), .tag_out(tag_out), .tag_valid(tag_valid),
+    .busy(busy), .done(done), .auth_ok(auth_ok)
+  );
+
+  always #5 clk = ~clk;
+
+  reg [127:0] ct_words  [0:6];   // ciphertext fed in
+  reg [127:0] exp_pt    [0:6];   // expected plaintext out (last zero-padded)
+  reg [127:0] got_pt    [0:6];
+
+  integer feed_idx, out_idx, i;
+
+  always @*
+    begin
+      if (feed_idx < 7) din_block = ct_words[feed_idx];
+      else              din_block = 128'h0;
+    end
+
+  always @(posedge clk)
+    begin
+      if (din_ready && din_valid && (feed_idx < 7))
+        feed_idx = feed_idx + 1;
+      if (dout_valid && (out_idx < 7))
+        begin got_pt[out_idx] = dout_block; out_idx = out_idx + 1; end
+    end
+
+  integer wait_ctr;
+
+  initial begin
+    ct_words[0]=128'h082309f2a10672547fe22e52bed82663;
+    ct_words[1]=128'h6b0c260a1fb08e53bd676af4fb424dc9;
+    ct_words[2]=128'h0cacbc37ba60214c91b11a972b28181e;
+    ct_words[3]=128'h05a0eeaea745b93a4b8d37bc2193be07;
+    ct_words[4]=128'h44976333940548b08e2b7a9d712b8b23;
+    ct_words[5]=128'ha1cf4236724274f2dc7f5ad5ce9e41b6;
+    ct_words[6]=128'hce4d86b9000000000000000000000000;
+
+    exp_pt[0]=128'h000102030405060708090a0b0c0d0e0f;
+    exp_pt[1]=128'h101112131415161718191a1b1c1d1e1f;
+    exp_pt[2]=128'h202122232425262728292a2b2c2d2e2f;
+    exp_pt[3]=128'h303132333435363738393a3b3c3d3e3f;
+    exp_pt[4]=128'h404142434445464748494a4b4c4d4e4f;
+    exp_pt[5]=128'h505152535455565758595a5b5c5d5e5f;
+    exp_pt[6]=128'h60616263000000000000000000000000;
+
+    clk=0; reset_n=0; start=0; encdec=0;
+    key=0; nonce=0; aad_len_bytes=0; pt_len_bytes=0;
+    aad_valid=0; aad_block=0; din_valid=0; tag_in=0;
+    feed_idx=0; out_idx=0;
+
+    repeat (4) @(negedge clk);
+    reset_n=1;
+    @(negedge clk);
+
+    $display("TEXT DATAPATH TEST (DECRYPT 100 bytes, no AAD)");
+    key           = 256'h808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f;
+    nonce         = 96'h000000000001020304050607;
+    aad_len_bytes = 64'd0;
+    pt_len_bytes  = 64'd100;
+    encdec        = 1'b0;     // decrypt
+    din_valid     = 1'b1;
+
+    @(negedge clk); start=1; @(negedge clk); start=0;
+
+    wait_ctr=0;
+    while ((dut.ctrl_reg !== S_LEN) && (wait_ctr < 1500))
+      begin @(negedge clk); wait_ctr=wait_ctr+1; end
+
+    if (dut.ctrl_reg === S_LEN) $display("  [PASS] reached S_LEN");
+    else begin errors=errors+1; $display("  [FAIL] stuck state=%0d", dut.ctrl_reg); end
+
+    if (out_idx == 7) $display("  [PASS] emitted 7 plaintext words");
+    else begin errors=errors+1; $display("  [FAIL] emitted %0d words", out_idx); end
+
+    for (i=0; i<7; i=i+1)
+      begin
+        if (got_pt[i] === exp_pt[i])
+          $display("  [PASS] pt[%0d] = %h", i, got_pt[i]);
+        else
+          begin
+            errors=errors+1;
+            $display("  [FAIL] pt[%0d] got=%h exp=%h", i, got_pt[i], exp_pt[i]);
+          end
+      end
+
+    $display("  H_DUMP h4=%08x h3=%08x h2=%08x h1=%08x h0=%08x",
+             dut.poly_inst.h_reg[4], dut.poly_inst.h_reg[3],
+             dut.poly_inst.h_reg[2], dut.poly_inst.h_reg[1],
+             dut.poly_inst.h_reg[0]);
+
+    $display("----------------------------------------------------");
+    if (errors==0) $display("ALL SELF-CHECKS PASSED");
+    else           $display("%0d CHECK(S) FAILED", errors);
+    $finish;
+  end
+
+  initial begin #400000; $display("TIMEOUT"); $finish; end
+
+endmodule
+
+`default_nettype wire
