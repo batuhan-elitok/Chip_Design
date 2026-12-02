@@ -1,0 +1,67 @@
+# Chip Design & Computer Architecture
+
+## About Me
+
+I am a Computer Engineering student at Sakarya University of Applied Sciences (SUBÜ) and a management team member of the SUBÜ ASIC — Chip Design and Edge Artificial Intelligence Community.
+
+My primary interests include digital hardware design, computer architecture, hardware security, and AI accelerators. I focus on developing efficient, modular, and scalable hardware architectures through practical engineering projects and technical research.
+
+## Research & Development Areas
+
+- FPGA & ASIC Design
+- Digital Logic & RTL Design
+- Computer and Processor Architectures
+- Hardware Security & Cryptography
+- Cryptographic Hardware Accelerators
+- Neural Processing Units (NPU)
+- Edge Artificial Intelligence
+- Hardware-Software Co-Design
+- Functional Verification
+
+## Projects
+
+| Project | Description | Status |
+|---|---|---|
+| [ChaCha20-Poly1305](./ChaCha20_Poly1305) | FPGA-based authenticated encryption hardware implementation. | Published |
+| AES | Hardware implementation and optimization of cryptographic algorithms. | Research & Development |
+| NPU Architecture | Modular neural processing architecture for hardware-accelerated AI inference. | In Development |
+| Processor Architectures | Processor datapaths, control units, and instruction execution architectures. | Ongoing |
+
+## Engineering Focus
+
+My projects focus not only on functional correctness but also on architectural efficiency and hardware optimization.
+
+- Power, Performance and Area (PPA)
+- Latency and Throughput
+- Pipelining and Parallel Processing
+- Hardware Resource Optimization
+- Timing Analysis
+- Simulation and Functional Verification
+- Modular and Scalable Architecture Design
+
+## Technologies & Tools
+
+- **Hardware Description:** Verilog, RTL Design
+- **Electronic Design Automation:** AMD Vivado, XSim
+- **Target Platforms:** FPGA
+- **Programming:** C, Python
+- **Version Control:** Git, GitHub
+
+## SUBÜ ASIC
+
+As a management team member of SUBÜ ASIC, I contribute to technical research, educational activities, community development, and engineering projects in chip design and edge artificial intelligence.
+
+## About This Repository
+
+This repository serves as a technical portfolio of my chip design, digital hardware, and computer architecture projects.
+
+Each project may include:
+
+- RTL source files
+- Testbenches and simulation results
+- Architectural documentation
+- Synthesis and implementation reports
+- FPGA implementation files
+- Performance and resource utilization analyses
+
+This repository will continue to evolve with new architectures, research, and engineering projects.
