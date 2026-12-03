@@ -1,0 +1,9 @@
+Time resolution is 1 ps
+PASS known-answer and immediate key transitions (9 blocks)
+PASS full-rate stream (128 consecutive blocks; latency 22)
+PASS saturation, stalls, ordering, pointer wrap (128 blocks)
+PASS stalled rekey and rapid key changes (3 blocks)
+PASS independent random AES reference (256 blocks)
+PASS reset flush (12 discarded, 1 recovery block)
+PASS aes_axi_tb: accepted=537 checked=525 discarded=12 peak=32 consecutive=128 stalls=12297 noise=0 ro=0
+$finish called at time : 131350 ns : File "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/tb/aes_axi_tb.sv" Line 558

@@ -1,0 +1,22 @@
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/aes_axi_stream_wrapper.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module aes_axi_stream_wrapper
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/aes_key_expand.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module aes_key_expand
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/aes_round.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module aes_round
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/aes_top.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module aes_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/mix_columns_combinational.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module mix_columns_combinational
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/next_round_key_gen.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module next_round_key_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/prng_mask_gen.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module prng_mask_gen
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/ring_oscillator.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module ring_oscillator
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/rtl/sbox_bram.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module sbox_bram
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/tb/aes_axi_tb.sv" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module aes_axi_tb
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/16ava/Desktop/FPGA/AES/AES-128-Pipelined-Hardware-Accelerator/AES-128-Pipelined-Hardware-Accelerator/build/vivado/aes_axi_stream_wrapper/aes_accelerator.sim/sim_1/behav/xsim/glbl.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module glbl

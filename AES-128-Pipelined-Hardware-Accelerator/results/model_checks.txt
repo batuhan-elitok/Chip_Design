@@ -1,0 +1,7 @@
+PASS AES mathematics: all 256 ROM entries + 393 independent known/random ciphertexts
+PASS key schedule model: 21 edge settling; 22-cycle guard is sufficient
+PASS legacy immediate-rekey race reproduced in model
+PASS directed cycle model: accepted=537, checked=525, discarded=12, peak=32, longest burst=128
+PASS 100,000 randomized cycles: accepted=28010, checked=26754, reset-discarded=1256, peak=32, stall cycles=59844
+PASS narrow adapter model: 3 ciphertext blocks / 12 words, stalls, rekey, partial-frame reset, invalid tag blocked
+NOTE: source-derived mathematical and control models only; not RTL simulation/synthesis.

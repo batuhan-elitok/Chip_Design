@@ -1,0 +1,20 @@
+# compile verilog/system verilog design source files
+verilog xil_defaultlib  --include "../../../../../../../../../../../../../../AMDDesignTools/2025.2/Vivado/data/rsb/busdef" \
+"../../../../../../../rtl/aes_axi_stream_wrapper.v" \
+"../../../../../../../rtl/aes_key_expand.v" \
+"../../../../../../../rtl/aes_round.v" \
+"../../../../../../../rtl/aes_top.v" \
+"../../../../../../../rtl/mix_columns_combinational.v" \
+"../../../../../../../rtl/next_round_key_gen.v" \
+"../../../../../../../rtl/prng_mask_gen.v" \
+"../../../../../../../rtl/ring_oscillator.v" \
+"../../../../../../../rtl/sbox_bram.v" \
+
+sv xil_defaultlib  --include "../../../../../../../../../../../../../../AMDDesignTools/2025.2/Vivado/data/rsb/busdef" \
+"../../../../../../../tb/aes_axi_tb.sv" \
+
+# compile glbl module
+verilog xil_defaultlib "glbl.v"
+
+# Do not sort compile order
+nosort
