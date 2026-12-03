@@ -23,7 +23,7 @@ My primary interests include digital hardware design, computer architecture, har
 | Project | Description | Status |
 |---|---|---|
 | [ChaCha20-Poly1305](./ChaCha20_Poly1305) | FPGA-based authenticated encryption hardware implementation. | Published |
-| AES | Hardware implementation and optimization of cryptographic algorithms. | Research & Development |
+| [AES-128 Pipelined Hardware Accelerator](./AES-128-Pipelined-Hardware-Accelerator) | Fully pipelined AES-128 encryption IP featuring a 20-stage datapath, AXI-Stream-style interface, pipelined key expansion, and FIFO-based flow control. | Published — RTL Validation Pending |
 | NPU Architecture | Modular neural processing architecture for hardware-accelerated AI inference. | In Development |
 | Processor Architectures | Processor datapaths, control units, and instruction execution architectures. | Ongoing |
 
