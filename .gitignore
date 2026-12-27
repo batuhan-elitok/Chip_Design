@@ -1,0 +1,30 @@
+# Build outputs and simulator artifacts
+build/
+**/build/
+xsim.dir/
+**/xsim.dir/
+.Xil/
+**/.Xil/
+*.log
+*.jou
+*.dcp
+*.pb
+*.wdb
+*.vvp
+*.vcd
+*.str
+*.exe
+*.obj
+*.o
+*.out
+
+# Vivado runtime clutter
+clockInfo.txt
+dfx_runtime.txt
+vivado*.backup.*
+webtalk*
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/

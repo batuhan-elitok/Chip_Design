@@ -1,0 +1,46 @@
+AES-128 Pipelined Hardware Accelerator — Vivado 2025.2 XSim & OOC Post-Route Summary
+====================================================================================
+Tool    : AMD Vivado v2025.2 (64-bit, Build 6299465)
+Target  : Kintex-7 xc7k70tfbv676-1 (Out-of-Context, 100 MHz / 10.000 ns clock)
+
+1. XSim Behavioral RTL Regression (python scripts/run_tests.py)
+---------------------------------------------------------------
+[default]  aes_axi_tb (ENABLE_NOISE=0, USE_RING_OSC=0):
+  PASS known-answer and immediate key transitions (9 blocks)
+  PASS full-rate stream (128 consecutive blocks; latency 22)
+  PASS saturation, stalls, ordering, pointer wrap (128 blocks)
+  PASS stalled rekey and rapid key changes (3 blocks)
+  PASS independent random AES reference (256 blocks)
+  PASS reset flush (12 discarded, 1 recovery block)
+  PASS aes_axi_tb: accepted=537 checked=525 discarded=12 peak=32 consecutive=128 stalls=12297 noise=0 ro=0
+
+[noise]    aes_axi_tb (ENABLE_NOISE=1, USE_RING_OSC=0):
+  PASS aes_axi_tb: accepted=537 checked=525 discarded=12 peak=32 consecutive=128 stalls=12297 noise=1 ro=0
+
+[ro_model] aes_axi_tb (ENABLE_NOISE=1, USE_RING_OSC=1):
+  PASS aes_axi_tb: accepted=537 checked=525 discarded=12 peak=32 consecutive=128 stalls=12297 noise=1 ro=1
+
+[word_stream] aes_word_stream_tb:
+  PASS aes_word_stream_tb: 3 ciphertext blocks, 12 words, rekey, stalls, partial-frame reset
+
+Result: 4/4 RTL configurations PASS (0 Fatal, 0 ERROR, 0 FAIL).
+
+2. Vivado 2025.2 Out-of-Context Synthesis + Place & Route (xc7k70tfbv676-1, 100 MHz)
+------------------------------------------------------------------------------------
+Top: aes_axi_stream_wrapper
+  Slice LUTs      : 2,493 / 41,000 (6.08%)
+  Slice Registers : 4,272 / 82,000 (5.21%, 0 latches)
+  Block RAM Tiles : 52 / 135 (38.52% — 2x RAMB36E1 + 100x RAMB18E1)
+  DSPs            : 0 / 240 (0.00%)
+  Timing (10 ns)  : WNS = +4.540 ns (Fmax ~ 183.15 MHz), TNS = 0.000 ns
+                    WHS = +0.048 ns, THS = 0.000 ns, WPWS = +4.600 ns
+  DRC             : 0 Errors (OOC CFGBVS-1 / REQP-1839 async ptr warnings only)
+
+Top: aes_word_stream_top
+  Slice LUTs      : 2,615 / 41,000 (6.38%)
+  Slice Registers : 4,759 / 82,000 (5.80%, 0 latches)
+  Block RAM Tiles : 52 / 135 (38.52% — 2x RAMB36E1 + 100x RAMB18E1)
+  DSPs            : 0 / 240 (0.00%)
+  Timing (10 ns)  : WNS = +3.692 ns (Fmax ~ 158.53 MHz), TNS = 0.000 ns
+                    WHS = +0.050 ns, THS = 0.000 ns, WPWS = +4.600 ns
+  DRC             : 0 Errors

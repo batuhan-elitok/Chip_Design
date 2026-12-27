@@ -1,0 +1,33 @@
+AES-256-GCM (NIST FIPS 197 + NIST SP 800-38D) — Basys 3 Post-Route Report
+===========================================================================
+Tool    : AMD Vivado v2025.2 (64-bit, Build 6299465)
+Target  : Artix-7 Basys 3 — xc7a35tcpg236-1 (Out-of-Context, 100 MHz / 10.000 ns)
+Top     : aes256_gcm_top (aes256_core + ghash_core + key_stream_loader)
+
+1. Post-Route Utilization (xc7a35tcpg236-1)
+-------------------------------------------
+  Slice LUTs      : 2,476 / 20,800 (11.90%) — LUT as Logic: 2,476, DistRAM: 0
+  Slice Registers : 3,046 / 41,600 (7.32%)  — Flip-Flops: 3,046, Latches: 0
+  F7 / F8 Muxes   : 64 / 32
+  Block RAM Tiles : 4.5   / 50     (9.00%)  — 9x RAMB18E1 (Vivado auto-inferred S-Box ROMs)
+  DSP48E1         : 0     / 90     (0.00%)
+
+2. Post-Route Timing Summary (10.000 ns / 100 MHz constraint)
+-------------------------------------------------------------
+  WNS  : +1.089 ns (TNS = 0.000 ns, 0 failing / 6,106 endpoints) -> Est. Fmax ~ 112.22 MHz
+  WHS  : +0.101 ns (THS = 0.000 ns, 0 failing / 6,106 endpoints)
+  WPWS : +4.500 ns (TPWS = 0.000 ns, 0 failing / 3,062 endpoints)
+  Result: All user specified timing constraints are met.
+
+3. Power & DRC
+--------------
+  Total On-Chip Power : 0.103 W (Dynamic: 0.034 W, Static: 0.069 W)
+  Post-Route DRC      : 0 Errors (only OOC CFGBVS-1 bank voltage advisory)
+
+4. Verification Summary (Vivado 2025.2 XSim + OpenSSL 3.5.4 + NIST KAT)
+-----------------------------------------------------------------------
+  - model/aes256_gcm_ref.py : PASS NIST FIPS 197 C.3 + SP 800-38D TC 13..16
+                              + 100 random AES-256-ECB + 100 random AES-256-GCM vs OpenSSL 3.5.4
+  - tb_aes256_core (XSim)   : PASS 68 FIPS-197/OpenSSL vectors (15 cycles/blk) + zeroize wipe
+  - tb_aes256_gcm  (XSim)   : PASS 24 enc, 24 dec, 64 constant-time tamper rejections
+                              (Tag, CT, AAD), AXI-Stream backpressure, sec_key faults & zeroize

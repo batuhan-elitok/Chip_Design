@@ -1,0 +1,54 @@
+PQC Hybrid CNSA 2.0 (ML-KEM-1024 + AES-256-GCM) — Basys 3 Post-Route Report
+============================================================================
+Tool    : AMD Vivado v2025.2 (64-bit, Build 6299465)
+Target  : Artix-7 Basys 3 — xc7a35tcpg236-1 (Out-of-Context, 33.33 MHz / 30.000 ns)
+Top     : pqc_cnsa2_hybrid_top (IMPL=1, TEST_DETERMINISTIC=0)
+Subcores: PolyCrypto/rtl/mlkem_secure_wrapper.v (untouched)
+          AES-256-GCM/rtl/aes256_gcm_top.v
+
+1. Post-Route Utilization (xc7a35tcpg236-1)
+-------------------------------------------
+  Slice LUTs      : 14,780 / 20,800 (71.06%) — Logic: 14,652, DistRAM: 128
+  Slice Registers :  5,328 / 41,600 (12.81%) — Flip-Flops: 5,328, Latches: 0
+  F7 / F8 Muxes   :    356 / 158
+  Block RAM Tiles :    9.5 / 50     (19.00%) — 3x RAMB36E1 + 13x RAMB18E1
+  DSP48E1         :      9 / 90     (10.00%)
+
+2. Hierarchical Post-Route Breakdown
+------------------------------------
+  Instance               Module                 LUTs     FFs    RAMB36  RAMB18  DSPs
+  -----------------------------------------------------------------------------------
+  pqc_cnsa2_hybrid_top   (top total)          14,780   5,328       3      13       9
+    (glue logic)         pqc_cnsa2_hybrid_top      0       3       0       9*      0
+    u_mlkem              mlkem_secure_wrapper 12,433   2,279       3       3       9
+      core               mlkem_unified_core   12,420   2,214       3       3       9
+    u_aes_gcm            aes256_gcm_top        2,348   3,046       0       1       0
+      (top FSM)          aes256_gcm_top          512   1,733       0       0       0
+      u_aes              aes256_core           1,149     402       0       1       0
+      u_ghash            ghash_core              529     647       0       0       0
+      u_key_loader       key_stream_loader       158     264       0       0       0
+  (*Vivado promoted 9 shared S-Box/ROM RAMB18E1 primitives across hierarchy boundaries.)
+
+3. Post-Route Timing Summary (30.000 ns / 33.333 MHz constraint)
+----------------------------------------------------------------
+  WNS  :  +0.142 ns (TNS = 0.000 ns, 0 failing / 14,325 endpoints) -> Est. Fmax ~ 33.49 MHz
+  WHS  :  +0.098 ns (THS = 0.000 ns, 0 failing / 14,325 endpoints)
+  WPWS : +13.750 ns (TPWS = 0.000 ns, 0 failing / 5,485 endpoints)
+  Result: All user specified timing constraints are met.
+  (Critical path is inside untouched PolyCrypto unpipelined 3-DSP Barrett datapath;
+   AES-256-GCM closes standalone timing at 100 MHz / Fmax ~ 112.22 MHz.)
+
+4. Power & DRC
+--------------
+  Total On-Chip Power : 0.149 W (Dynamic: 0.080 W, Static: 0.069 W)
+  Post-Route DRC      : 0 Errors (OOC CFGBVS-1 / DSP pipeline advisories only)
+
+5. End-to-End XSim Verification Summary (tb_pqc_cnsa2_hybrid + OpenSSL 3.5.4)
+-----------------------------------------------------------------------------
+  PASS [1/7] Party A ML-KEM-1024 KeyGen (ek=1568B, dk=3168B, gcm_key_loaded=0)      cycles=96,372
+  PASS [2/7] Party B ML-KEM-1024 Encaps (ss_B internal->GCM, 0 ext leak, ct=1568B)  cycles=105,880
+  PASS [3/7] Party B AES-256-GCM Encrypt (22B AAD + 53B PT -> OpenSSL 3.5.4 exact)
+  PASS [4/7] sys_zeroize wiped internal ss_B, key_reg, H, GHASH & Tag registers
+  PASS [5/7] Party A ML-KEM-1024 Decaps (ss_A internal->GCM, 0 ext output)          cycles=140,229
+  PASS [6/7] Party A AES-256-GCM Decrypt (plaintext matched 100%, auth_ok=1)
+  PASS [7/7] All 4 tamper tests rejected (GCM CT, Tag, AAD + ML-KEM ct implicit)    decaps=140,229
