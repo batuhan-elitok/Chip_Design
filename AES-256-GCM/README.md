@@ -9,7 +9,7 @@
 
 ### Overview
 
-**AES-256-GCM** is a compact, synthesizable Verilog RTL hardware core implementing NIST **FIPS 197 (AES-256)** and **SP 800-38D (Galois/Counter Mode)** authenticated encryption with associated data (AEAD). Designed specifically to co-reside alongside the **PolyCrypto ML-KEM-1024** post-quantum core on a single **Basys 3 (`xc7a35tcpg236-1`)** FPGA, it uses only **2,476 LUTs (11.90%)** post-route and closes timing cleanly at **100 MHz** (`WNS +1.089 ns`, Fmax ~112.2 MHz).
+**AES-256-GCM** is a compact, synthesizable Verilog RTL hardware core implementing NIST **FIPS 197 (AES-256)** and **SP 800-38D (Galois/Counter Mode)** authenticated encryption with associated data (AEAD). Designed to co-reside alongside the **PolyCrypto ML-KEM-1024** post-quantum core on a single **Basys 3 (`xc7a35tcpg236-1`)** FPGA, it uses only **2,476 LUTs (11.90%)** post-route and closes timing cleanly at **100 MHz** (`WNS +1.089 ns`, Fmax ~112.22 MHz).
 
 ### Architecture & Key Features
 
@@ -57,20 +57,30 @@ model/     Pure-Python FIPS 197 + SP 800-38D model & live OpenSSL 3.5+ libcrypto
 tb/        tb_aes256_core.sv, tb_aes256_gcm.sv + NIST/OpenSSL golden vectors
 scripts/   gen_vectors.py, run_checks.py, synth_aes256_gcm.tcl
 reports/   Basys 3 post-route utilization, timing, and power summary
+docs/      GitHub Actions CI template (ci_template.yml)
 ```
 
 ### Quick Start & Verification
 
+#### Prerequisites
+- **Python 3.9+**, **OpenSSL 3.5+** (`libcrypto` for live EVP differential oracle)
+- **AMD Vivado 2025.2 / XSim** (for RTL simulation and Basys 3 synthesis)
+
+#### 1. Clone and Run Full Verification (NIST + OpenSSL 3.5.4 + Vivado XSim)
+
 ```bash
-cd AES-256-GCM
+git clone https://github.com/batuhan-elitok/Chip_Design.git
+cd Chip_Design/AES-256-GCM
 python scripts/run_checks.py --require-rtl --require-oracle
 ```
 
-To run Basys 3 OOC synthesis + Place & Route:
+#### 2. Basys 3 Out-of-Context Synthesis & Place-and-Route
 
 ```bash
 vivado -mode batch -source scripts/synth_aes256_gcm.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
+
+> A ready-to-use `ubuntu-latest` GitHub Actions CI template is provided at [docs/ci_template.yml](docs/ci_template.yml).
 
 ---
 
@@ -79,17 +89,17 @@ vivado -mode batch -source scripts/synth_aes256_gcm.tcl -tclargs xc7a35tcpg236-1
 
 ### Genel Bakış
 
-**AES-256-GCM**, NIST **FIPS 197 (AES-256)** ve **SP 800-38D (Galois/Counter Mode)** kimlik doğrulamalı şifreleme (AEAD) standardının kompakt ve sentezlenebilir Verilog RTL donanım gerçeklemesidir. **PolyCrypto ML-KEM-1024** kuantum-sonrası çekirdeğiyle tek bir **Basys 3 (`xc7a35tcpg236-1`)** FPGA üzerine rahatça sığacak şekilde tasarlanmıştır; Post-Route yalnızca **2.476 LUT (%11,90)** tüketir ve **100 MHz** saat kısıtını (`WNS +1,089 ns`, tahmini Fmax ~112,2 MHz) sıfır ihlalle kapatır.
+**AES-256-GCM**, NIST **FIPS 197 (AES-256)** ve **SP 800-38D (Galois/Counter Mode)** kimlik doğrulamalı şifreleme (AEAD) standardının kompakt ve sentezlenebilir Verilog RTL donanım gerçeklemesidir. **PolyCrypto ML-KEM-1024** kuantum-sonrası çekirdeğiyle tek bir **Basys 3 (`xc7a35tcpg236-1`)** FPGA üzerine rahatça sığacak şekilde tasarlanmıştır; Post-Route yalnızca **2.476 LUT (%11,90)** tüketir ve **100 MHz** saat kısıtını (`WNS +1,089 ns`, tahmini Fmax ~112,22 MHz) sıfır ihlalle kapatır.
 
 ### Mimari ve Öne Çıkan Özellikler
 
 - **İki Katmanlı Modüler RTL (`` `default_nettype none ``, 0 latch):**
-  1. `aes256_core.v` (**FIPS 197**): 256-bit anahtar, 128-bit blok, **14 tur** (15 tur anahtarı `RK[0..14]`), **on-the-fly anahtar genişletmeli** kompakt iteratif (15 clock/blok) encrypt-only çekirdek.
-  2. `ghash_core.v` (**SP 800-38D**): Radix-16 (4 bit/clock, 33 clock/blok) kompakt `GF(2^128)` GHASH motoru.
-  3. `key_stream_loader.v` + `aes256_gcm_top.v`: 96-bit IV, boş/çok bloklu/kısmi son bloklu (`tkeep[15:0]`) AAD ve veri akışı, 128-bit AXI-Stream backpressure, decrypt modunda **sabit zamanlı (constant-time) 128-bit Tag doğrulaması** (`auth_ok` / `auth_fail`) ve tüm gizli kayıtları tek çevrimde temizleyen `zeroize`.
+  1. `rtl/aes256_core.v` + `rtl/aes256_sbox.v` (**FIPS 197**): 256-bit anahtar, 128-bit blok, **14 tur** (15 tur anahtarı `RK[0..14]`), **on-the-fly key schedule**'lı kompakt iteratif (15 clock/blok) encrypt-only çekirdek.
+  2. `rtl/ghash_core.v` (**SP 800-38D §6.3**): Radix-16 (4 bit/clock, 33 clock/blok) kompakt `GF(2^128)` GHASH motoru.
+  3. `rtl/key_stream_loader.v` + `rtl/aes256_gcm_top.v`: 96-bit IV, boş/çok bloklu/kısmi son bloklu (`tkeep[15:0]`) AAD ve veri akışı, 128-bit AXI-Stream backpressure, decrypt modunda **sabit zamanlı (constant-time) 128-bit Tag doğrulaması** (`auth_ok` / `auth_fail`) ve tüm gizli kayıtları tek çevrimde temizleyen `zeroize`.
 - **Çift Kullanım Arayüzü:**
   - **Standalone (`use_sec_key=0`):** Harici 256-bit `ext_key` ile bağımsız kullanım.
-  - **ML-KEM-1024 Entegrasyonu (`use_sec_key=1`):** `PolyCrypto/rtl/mlkem_secure_wrapper.v` içindeki `sec_out_*` gizli kanalına doğrudan bağlanarak tam 32 byte (`ss`) anahtarı dış bus'a çıkarmadan içeri alır.
+  - **ML-KEM-1024 Entegrasyonu (`use_sec_key=1`):** `PolyCrypto/rtl/mlkem_secure_wrapper.v` içindeki `sec_out_*` gizli kanalına doğrudan bağlanarak tam 32 byte (`ss`) anahtarı dış bus'a çıkarmadan içeri alır; kısa/uzun çerçevede `key_err` üretip siler.
 
 ### Ölçülen Sonuçlar (Vivado 2025.2, Basys 3 `xc7a35tcpg236-1` Post-Route @ 100 MHz)
 
@@ -103,4 +113,37 @@ vivado -mode batch -source scripts/synth_aes256_gcm.tcl -tclargs xc7a35tcpg236-1
 | Toplam Çip İçi Güç | **0,103 W** (0,034 W dinamik) | — |
 | XSim Doğrulama | `tb_aes256_core` (68 vektör) + `tb_aes256_gcm` (24 enc/dec + 64 tamper) | **%100 PASS** |
 
-Uçtan uca `ML-KEM-1024 + AES-256-GCM` hibrit birleşimi için bkz. [PQC_Hybrid_CNSA2](../PQC_Hybrid_CNSA2).
+Tam rapor: [reports/fpga_basys3_aes256_gcm_postroute.txt](reports/fpga_basys3_aes256_gcm_postroute.txt).
+
+### Klasör Yapısı
+
+```text
+rtl/       aes256_sbox.v, aes256_core.v, ghash_core.v, key_stream_loader.v, aes256_gcm_top.v
+model/     Saf Python FIPS 197 + SP 800-38D modeli ve canlı OpenSSL 3.5+ libcrypto EVP oracle
+tb/        tb_aes256_core.sv, tb_aes256_gcm.sv + NIST/OpenSSL altın vektörleri
+scripts/   gen_vectors.py, run_checks.py, synth_aes256_gcm.tcl
+reports/   Basys 3 post-route kaynak, timing ve güç özeti
+docs/      GitHub Actions CI şablonu (ci_template.yml)
+```
+
+### Kurulum ve Çalıştırma (Sıfırdan)
+
+#### Gereksinimler
+- **Python 3.9+**, **OpenSSL 3.5+** (canlı EVP oracle için `libcrypto`)
+- **AMD Vivado 2025.2 / XSim**
+
+#### 1. Klonlama ve Tam Doğrulama (NIST + OpenSSL 3.5.4 + Vivado XSim)
+
+```bash
+git clone https://github.com/batuhan-elitok/Chip_Design.git
+cd Chip_Design/AES-256-GCM
+python scripts/run_checks.py --require-rtl --require-oracle
+```
+
+#### 2. Basys 3 OOC Sentez ve Place & Route
+
+```bash
+vivado -mode batch -source scripts/synth_aes256_gcm.tcl -tclargs xc7a35tcpg236-1 10.0
+```
+
+> Hazır `ubuntu-latest` GitHub Actions CI şablonu [docs/ci_template.yml](docs/ci_template.yml) içinde yer alır. Uçtan uca `ML-KEM-1024 + AES-256-GCM` hibrit birleşimi için bkz. [PQC_Hybrid_CNSA2](../PQC_Hybrid_CNSA2).

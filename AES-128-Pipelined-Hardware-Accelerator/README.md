@@ -1,10 +1,19 @@
 # AES-128 Pipelined Hardware Accelerator
 
-A Verilog AES-128 encryption IP for FPGA/SoC integration. The design implements the FIPS 197 forward cipher with a ten-round, fully unrolled datapath, a pipelined key schedule, a 128-bit AXI-Stream-style interface and an output FIFO with backpressure handling. A narrow 32-bit word-stream adapter is included for board-level integration.
+[🇬🇧 English](#english) · [🇹🇷 Türkçe](#turkce)
 
-**Status:** XSim RTL & Vivado 2025.2 OOC Post-Route verified. All 4 RTL testbench configurations pass in AMD Vivado 2025.2 XSim, the independent Python reference/control models pass, and both integration tops (`aes_axi_stream_wrapper` and `aes_word_stream_top`) close timing cleanly at 100 MHz out-of-context on Kintex-7 `xc7k70tfbv676-1`.
+---
 
-## Architecture
+<a id="english"></a>
+## 🇬🇧 English
+
+### Overview
+
+A synthesizable Verilog **AES-128** encryption IP for FPGA/SoC integration. The design implements the NIST FIPS 197 forward cipher with a ten-round, fully unrolled 20-stage datapath, a pipelined key schedule, a 128-bit AXI-Stream-style interface, and a BRAM output FIFO with full backpressure handling. A narrow 32-bit word-stream adapter (`aes_word_stream_top`) is also included for board-level integration.
+
+**Status:** XSim RTL (4/4 configurations) & Vivado 2025.2 OOC Post-Route verified. Both integration tops (`aes_axi_stream_wrapper` and `aes_word_stream_top`) close timing cleanly at **100 MHz** out-of-context on Kintex-7 `xc7k70tfbv676-1`.
+
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -14,7 +23,7 @@ flowchart LR
     KS --> ARK
     KS --> PIPE[10 AES rounds / 20 stages]
     ARK --> PIPE
-    PIPE --> FIFO[32-entry FIFO + output register]
+    PIPE --> FIFO[32-entry BRAM FIFO + output register]
     FIFO --> OUT[128-bit ciphertext stream]
     FIFO -. credit / drain .-> LOCK
     FIFO -. input ready .-> IN
@@ -24,19 +33,19 @@ flowchart LR
 |---|---|
 | Algorithm | AES-128 encryption (FIPS 197), 128-bit key and block |
 | Datapath | 9 normal rounds + 1 final round without MixColumns (fully unrolled) |
-| Round implementation | Synchronous BRAM S-box ROM + round output register |
-| Core latency | 20 registered stages; 20 cycles from input handshake to FIFO-write edge (XSim verified) |
+| Round implementation | Synchronous BRAM S-Box ROM + round output register |
+| Core latency | 20 registered stages; 20 cycles from input handshake to FIFO write (XSim verified) |
 | Unstalled wrapper latency | 22 rising-edge intervals between input and output handshakes (XSim verified) |
-| Initiation interval | 1 cycle with a stable key and available output credits (128-block consecutive burst verified in XSim) |
-| Output buffering | 32 outstanding block credits, shared by pipeline, BRAM FIFO and output register |
+| Initiation interval | 1 cycle with stable key and available output credits (128-block consecutive burst verified in XSim) |
+| Output buffering | 32 outstanding block credits shared across pipeline, BRAM FIFO, and output register |
 | Key changes | Drain old traffic, lock latest key, wait 22-cycle key-schedule warmup, resume |
-| Target / Verified Clock | 100 MHz constraint met post-route (OOC Fmax ~183.15 MHz wide / ~158.53 MHz word-stream) |
-| Peak throughput at 100 MHz | 12.8 Gbit/s (1 block/cycle, stable key, unstalled; 100 MHz OOC timing closed) |
+| Target / Verified Clock | 100 MHz closed post-route (OOC Fmax ~183.15 MHz wide / ~158.53 MHz word-stream) |
+| Peak throughput at 100 MHz | 12.8 Gbit/s (1 block/cycle, stable key, unstalled) |
 | Verified FPGA target | Kintex-7 `xc7k70tfbv676-1` (Vivado 2025.2 OOC Place & Route; 52 BRAM tiles) |
 
-The block primitive performs independent AES block encryption; it does not implement a secure message mode, authentication, padding, nonce management or decryption. For authenticated encryption (AEAD) with compact Artix-7/Basys 3 footprint, see [AES-256-GCM](../AES-256-GCM).
+> The block primitive performs independent AES-128 block encryption; it does not provide an AEAD mode, authentication, nonce management, or decryption. For compact Artix-7/Basys 3 authenticated encryption, see [AES-256-GCM](../AES-256-GCM).
 
-## Verified Post-Route Results (Vivado 2025.2, `xc7k70tfbv676-1`, OOC @ 100 MHz)
+### Verified Post-Route Results (Vivado 2025.2, `xc7k70tfbv676-1`, OOC @ 100 MHz)
 
 | Top Module | Slice LUTs | Slice FFs | Latches | BRAM Tiles | DSPs | WNS (10 ns) | WHS | Est. OOC Fmax |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -45,63 +54,111 @@ The block primitive performs independent AES block encryption; it does not imple
 
 Full summary: [results/xsim_and_ooc_summary.txt](results/xsim_and_ooc_summary.txt).
 
-## Repository layout
+### Repository Layout
 
 ```text
-rtl/          Synthesizable Verilog (including optional noise experiment)
-tb/           Self-checking SystemVerilog testbenches with fixed reference vectors
-constraints/  Clock constraint (board pin mapping is not included)
-scripts/      Vivado project creation, OOC build, Python model and XSim/Icarus regression scripts
-docs/         Interface contracts, limitations and verification audit
-results/      Executed Python model checks and Vivado 2025.2 XSim/OOC verification summary
+rtl/          Synthesizable Verilog RTL (core, key expand, BRAM S-Box, AXI wrapper, 32-bit adapter)
+tb/           Self-checking SystemVerilog testbenches (aes_axi_tb.sv, aes_word_stream_tb.sv)
+constraints/  100 MHz clock constraint (timer.xdc)
+scripts/      Vivado project creation, OOC build, Python model check, and XSim/Icarus regression runner
+docs/         Interface contracts, limitations, and verification audit
+results/      Python model output and Vivado 2025.2 XSim/OOC verification summary
 ```
 
-## Quick start
+### Quick Start & Verification
 
-### Reproducible RTL verification (Vivado XSim or Icarus Verilog)
+#### Prerequisites
+- **Python 3.9+**
+- **AMD Vivado 2025.2 / XSim** (`xvlog`, `xelab`, `xsim` via `VIVADO_BIN` or `PATH`) — or **Icarus Verilog 11+**
 
-With Python 3.9+ and **AMD Vivado XSim** (`xvlog`, `xelab`, `xsim` in `VIVADO_BIN`, default `C:\AMDDesignTools\2025.2\Vivado\bin`, or on `PATH`) — or **Icarus Verilog 11+**:
+#### 1. Clone and Run All 4 RTL Configurations
 
-```sh
+```bash
+git clone https://github.com/batuhan-elitok/Chip_Design.git
+cd Chip_Design/AES-128-Pipelined-Hardware-Accelerator
+python scripts/check_model.py
 python scripts/run_tests.py
 ```
 
-The script compiles and runs all four RTL configurations:
-1. `default`: `aes_axi_tb` (`ENABLE_NOISE=0, USE_RING_OSC=0`) — 525 ciphertext checks, 128-cycle full-rate burst, FIFO saturation/backpressure, stalled rekey, reset flush.
-2. `noise`: `aes_axi_tb` (`ENABLE_NOISE=1, USE_RING_OSC=0`).
-3. `ro_model`: `aes_axi_tb` (`ENABLE_NOISE=1, USE_RING_OSC=1`).
-4. `word_stream`: `aes_word_stream_tb` — 32-bit narrow adapter, rekey, stalls, partial-frame reset.
+`run_tests.py` runs `default`, `noise` (`ENABLE_NOISE=1`), `ro_model` (`ENABLE_NOISE=1, USE_RING_OSC=1`), and `word_stream` (`aes_word_stream_tb`), failing on any nonzero exit code, `Fatal:`, `ERROR:`, `FAIL`, or missing `PASS` summary.
 
-It fails on any nonzero exit status, `Fatal:`, `ERROR:`, `FAIL`, or missing `PASS` summary.
+#### 2. Vivado Batch OOC Synthesis & Place-and-Route
 
-### Standalone Python model check
-
-```sh
-python scripts/check_model.py
-```
-
-Validates all 256 AES S-box entries, 393 independent AES block vectors, key schedule timing, directed FIFO/handshake scenarios, 100,000 randomized control-model cycles and the narrow adapter model. See [model output](results/model_checks.txt) and the [verification report](docs/verification.md).
-
-### Vivado (batch OOC synthesis & route)
-
-Run from the project root:
-
-```sh
+```bash
 vivado -mode batch -source scripts/run_ooc.tcl -tclargs xc7k70tfbv676-1 aes_axi_stream_wrapper route
 vivado -mode batch -source scripts/run_ooc.tcl -tclargs xc7k70tfbv676-1 aes_word_stream_top route
 ```
 
-Generated checkpoints and logs are placed under `build/` (excluded by `.gitignore`).
-
-### Vivado (GUI)
+#### 3. Vivado GUI Project Creation
 
 ```tcl
-cd {C:/path/to/AES-128-Pipelined-Hardware-Accelerator}
+cd {C:/path/to/Chip_Design/AES-128-Pipelined-Hardware-Accelerator}
 source scripts/create_project.tcl
 ```
 
-## Interface and security notes
+### Interface & Security Notes
 
-The wide interface transfers one complete block per `TVALID && TREADY` handshake. The external key is a synchronous sideband input. A different key immediately blocks new plaintext transfers; previously accepted blocks retain the old key. Hold the new key stable while its associated plaintext is waiting. The output maintains `TVALID` and data during a stall. Reset discards all pending transactions but is not a secure memory erase.
+The wide interface transfers one 128-bit block per `TVALID && TREADY` handshake. Presenting a new external key immediately blocks new inputs until all in-flight blocks drain, then locks the new key and completes the 22-cycle key-schedule warmup. The optional noise experiment (`ENABLE_NOISE=0`, `USE_RING_OSC=0` by default) is not Boolean masking or validated DPA protection. See [docs/architecture.md](docs/architecture.md) and [docs/verification.md](docs/verification.md).
 
-The optional noise experiment is disabled by default (`ENABLE_NOISE=0`, `USE_RING_OSC=0`). It is not Boolean masking, an authenticated RNG, or demonstrated DPA resistance. The oscillator synthesis branch needs separate physical validation; do not enable it for production or disable timing/DRC checks globally. See [architecture and integration](docs/architecture.md).
+---
+
+<a id="turkce"></a>
+## 🇹🇷 Türkçe
+
+### Genel Bakış
+
+FPGA/SoC entegrasyonu için geliştirilmiş, sentezlenebilir Verilog **AES-128** şifreleme hızlandırıcısıdır. NIST FIPS 197 ileri şifreleme algoritmasını 10 turlu tamamen açılmış (fully unrolled) **20 aşamalı pipeline**, pipelined key schedule, 128-bit AXI-Stream benzeri arayüz ve backpressure destekli 32 girdili BRAM çıkış FIFO'su ile uygular. Kart düzeyinde entegrasyon için 32-bit dar veri yolu adaptörü (`aes_word_stream_top`) de içerir.
+
+**Durum:** Vivado 2025.2 XSim (4/4 konfigürasyon) ve OOC Post-Route doğrulaması tamamlandı. Hem `aes_axi_stream_wrapper` hem `aes_word_stream_top` üst modülleri Kintex-7 `xc7k70tfbv676-1` üzerinde **100 MHz** zamanlama kısıtını sıfır ihlalle kapatır.
+
+### Mimari ve Temel Özellikler
+
+- **Algoritma:** NIST FIPS 197 AES-128 şifreleme (128-bit anahtar, 128-bit blok).
+- **Veri Yolu:** 9 normal tur + MixColumns'suz son tur; senkron BRAM S-Box ROM + tur çıkış register'ı (**20 cycle çekirdek / 22 cycle wrapper gecikmesi**, XSim doğrulanmış).
+- **Throughput:** Kararlı anahtar ve boş FIFO kredisiyle **1 blok/clock** (128 ardışık blok burst XSim'de doğrulandı; 100 MHz'de 12,8 Gbit/s tepe verim).
+- **Anahtar Geçişi:** Yeni anahtar geldiğinde mevcut in-flight bloklar boşaltılır, yeni anahtar kilitlenir ve 22-cycle key-schedule ısınması tamamlanınca akış devam eder.
+- **Not:** Bu çekirdek ham blok şifreleyici (ECB primitive) olup kimlik doğrulama/GCM sağlamaz; Basys 3 uyumlu AEAD çözümü için bkz. [AES-256-GCM](../AES-256-GCM).
+
+### Doğrulanmış Post-Route Sonuçları (Vivado 2025.2, `xc7k70tfbv676-1`, OOC @ 100 MHz)
+
+| Üst Modül | Slice LUT | Slice FF | Latch | BRAM Tile | DSP | WNS (10 ns) | WHS | Tahmini OOC Fmax |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `aes_axi_stream_wrapper` | **2.493** (%6,08) | **4.272** (%5,21) | **0** | **52** (%38,52) | **0** | **+4,540 ns** | **+0,048 ns** | ~183,15 MHz |
+| `aes_word_stream_top` | **2.615** (%6,38) | **4.759** (%5,80) | **0** | **52** (%38,52) | **0** | **+3,692 ns** | **+0,050 ns** | ~158,53 MHz |
+
+Tam özet: [results/xsim_and_ooc_summary.txt](results/xsim_and_ooc_summary.txt).
+
+### Klasör Yapısı
+
+```text
+rtl/          Sentezlenebilir Verilog RTL dosyaları
+tb/           Otomatik kontrollü SystemVerilog testbench'leri (aes_axi_tb.sv, aes_word_stream_tb.sv)
+constraints/  100 MHz saat kısıt dosyası (timer.xdc)
+scripts/      Vivado proje kurulumu, OOC sentez, Python model ve XSim/Icarus test betikleri
+docs/         Arayüz sözleşmeleri ve doğrulama raporu
+results/      Python model çıktısı ve Vivado 2025.2 XSim/OOC özet raporu
+```
+
+### Kurulum ve Çalıştırma (Sıfırdan)
+
+#### Gereksinimler
+- **Python 3.9+**
+- **AMD Vivado 2025.2 / XSim** (`VIVADO_BIN` veya `PATH` üzerinde) — veya **Icarus Verilog 11+**
+
+#### 1. Klonlama ve 4 Konfigürasyon RTL Doğrulaması
+
+```bash
+git clone https://github.com/batuhan-elitok/Chip_Design.git
+cd Chip_Design/AES-128-Pipelined-Hardware-Accelerator
+python scripts/check_model.py
+python scripts/run_tests.py
+```
+
+#### 2. Vivado Batch OOC Sentez ve Place & Route
+
+```bash
+vivado -mode batch -source scripts/run_ooc.tcl -tclargs xc7k70tfbv676-1 aes_axi_stream_wrapper route
+vivado -mode batch -source scripts/run_ooc.tcl -tclargs xc7k70tfbv676-1 aes_word_stream_top route
+```
+
+> **Güvenlik Notu:** Opsiyonel gürültü deneyi varsayılan olarak kapalıdır (`ENABLE_NOISE=0`, `USE_RING_OSC=0`); fiziksel DPA/SCA koruması olarak değerlendirilmemelidir. Ayrıntılar için bkz. [docs/architecture.md](docs/architecture.md) ve [docs/verification.md](docs/verification.md).

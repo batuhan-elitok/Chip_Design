@@ -1,0 +1,35 @@
+# Lightweight GitHub Actions CI template for AES-256-GCM (copy to .github/workflows/aes256_gcm_ci.yml)
+name: AES-256-GCM CI
+
+on:
+  push:
+    paths:
+      - 'AES-256-GCM/**'
+  pull_request:
+    paths:
+      - 'AES-256-GCM/**'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Run NIST + OpenSSL Reference Model & Vector Generation
+        working-directory: AES-256-GCM
+        run: |
+          python model/aes256_gcm_ref.py --require-oracle
+          python scripts/gen_vectors.py
+      - name: Run RTL Simulations (Icarus Verilog)
+        working-directory: AES-256-GCM
+        run: |
+          iverilog -g2012 -Wall -s tb_aes256_core -o build_core.vvp rtl/*.v tb/tb_aes256_core.sv
+          vvp build_core.vvp | tee core.log
+          grep -q "PASS tb_aes256_core:" core.log
+          iverilog -g2012 -Wall -s tb_aes256_gcm -o build_gcm.vvp rtl/*.v tb/tb_aes256_gcm.sv
+          vvp build_gcm.vvp | tee gcm.log
+          grep -q "PASS tb_aes256_gcm:" gcm.log
