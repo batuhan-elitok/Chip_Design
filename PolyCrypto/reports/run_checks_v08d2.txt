@@ -1,0 +1,115 @@
++ /usr/bin/gcc -O3 -Wall -Wextra -Werror tests/exhaustive.c -o /mnt/data/pc_review_work/PolyCrypto/build/exhaustive
++ /mnt/data/pc_review_work/PolyCrypto/build/exhaustive
+PASS full 24-bit domain: 33554432 Barrett/shift-add comparisons
+PASS canonical pair domain: 33246723 add/sub/Montgomery comparisons
+PASS full 24-bit domain: 16777216 Montgomery REDC comparisons (R^-1=169)
+TOTAL arithmetic comparisons: 83578371
++ /opt/pyvenv/bin/python tests/test_ntt.py
+PASS 256 RTL ROM constants against mathematical powers; root and inverse checks
+PASS 1296 direct NTT comparisons and 1296 INTT roundtrips, all 4 reducers
+PASS 272 polynomial products against independent negacyclic schoolbook
+PASS 80000 butterfly comparisons
+PASS 3 invalid polynomial rejection cases
+PASS 80 FSM block transactions with 6107 stalled output cycles; 8 bad blocks rejected
+PASS reset/recovery in all 9 FSM states (model)
+ALL NTT MODEL TESTS PASSED
++ /opt/pyvenv/bin/python scripts/gen_vectors.py
+Generated 48 NTT/INTT blocks and 4096 arithmetic rows
++ /opt/pyvenv/bin/python scripts/gen_keccak_round.py --check
++ /opt/pyvenv/bin/python tests/test_v06.py
+PASS polynomial scheduler: 80 full transactions vs schoolbook; 6516 stalled output cycles; 11779 clocks baseline
+PASS polynomial invalid-block rejection and reset/recovery in 5 wrapper states
+PASS SHA3/SHAKE: 612 digest/XOF cases vs hashlib (algorithm + cycle model); 42613 input bubbles, 35572 output stalls
+PASS SHA3/SHAKE reset/recovery in all 5 states; SHAKE zero output and exact-rate padding covered
+Generated 20 polynomial and 216 hash RTL vectors (unexecuted until HDL simulator available)
++ /opt/pyvenv/bin/python tests/test_v07.py
+PASS quantization: 40713 exhaustive input cases (reciprocal vs rational rounding and inverse property); max circular errors {1: 832, 2: 416, 3: 208, 4: 104, 5: 52, 6: 26, 7: 13, 8: 7, 9: 3, 10: 2, 11: 1}
+PASS decode12: all 4096 raw symbols, reduction and noncanonical flag
+PASS CBD2: all 256 byte values; exact histogram {0: 192, 1: 128, 2: 32, 3327: 32, 3328: 128}
+PASS sampling: 174 transactions including bounded exhaustion, final group, odd acceptance, SHAKE integration; 11778 input bubbles, 10755 output stalls; no-stall zero-input examples {(False, False): 1352, (False, True): 640, (True, False): 1565, (True, True): 698}
+PASS codec: 468 block transactions, 3 rejected commands; 24132 input bubbles, 24334 output stalls; widths 1..12, raw/quantized, noncanonical first/middle/last
+PASS model reset: 5 sampler states with successful reuse; codec both directions
+Generated 48 sampler and 146 codec HDL vectors; execution requires HDL simulator.
++ /opt/pyvenv/bin/python tests/test_openssl_baseline.py
+OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+PASS independent OpenSSL baseline: 8 keygen/encap/decap, 8 modified ciphertext implicit rejection, 8 short ciphertext rejection. No PolyCrypto KEM RTL tested.
++ /opt/pyvenv/bin/python tests/test_v08.py --fixture-only
+PASS frozen OpenSSL known-answer fixture (5 outputs, not ACVP)
++ /opt/pyvenv/bin/python tests/test_v08.py
+PASS frozen OpenSSL known-answer fixture (5 outputs, not ACVP)
+PASS 32 deterministic keygen: 32 ek + 32 dk byte-exact comparisons
+PASS 32 deterministic encaps: 32 ct + 32 ss byte-exact comparisons
+PASS 96 valid decap comparisons (local, oracle, oracle-to-local)
+PASS 96 modified ciphertexts: exact fallback in both implementations
+PASS 32 K-PKE round trips; 256 malformed input rejections
+PASS 16 matrix-vector dot products against independent schoolbook multiplication
+PASS 8 random keygen/encaps/decaps round trips
++ /opt/pyvenv/bin/python tests/test_dot.py
+PASS NTT dot: 24 independent schoolbook comparisons, 4784 stalled cycles, 3 malformed blocks, 5 reset states; 2816 baseline cycles after start (model only)
++ /opt/pyvenv/bin/python scripts/gen_keygen_rom.py --check
+PASS KeyGen ROM: 80 instructions verified
++ /opt/pyvenv/bin/python tests/test_keygen_schedule.py --require-oracle
+PASS 4 frozen independent OpenSSL KeyGen fixtures: all ek/dk bytes
+PASS 48 additional schedule/reference comparisons including zero/all-ones entropy
+PASS forced rejection-budget failure at all 9 matrix jobs (schedule model)
+PASS 25 seed-domain/nonce/matrix index mutation checks against oracle
+PASS 16 fresh OpenSSL KeyGen schedule comparisons, byte-exact
+PASS HDL fixture consistency; ROM operation counts: {1: 19, 2: 25, 3: 2, 4: 15, 5: 6, 6: 3, 7: 3, 8: 6, 9: 1}
++ /opt/pyvenv/bin/python scripts/gen_encaps_rom.py --check
+PASS Encaps ROM: 85 instructions
++ /opt/pyvenv/bin/python tests/test_encaps_schedule.py --require-oracle
+PASS 4 frozen independent OpenSSL Encaps fixtures (all ss/ct bytes), HDL fixture consistency
+PASS 24 live OpenSSL Encaps schedule comparisons (byte-exact ss/ct)
+PASS 36 reference comparisons including zero and maximum canonical coefficients
+PASS 1536 noncanonical coefficient cases at all 768 positions; 6 malformed length/type cases
+PASS 9 forced rejection-budget failures (no returned outputs in model)
+PASS 32 nonce/index/NTT direction mutations detected by independent fixture
+ROM op counts: {1: 17, 2: 25, 3: 2, 4: 16, 5: 7, 6: 4, 7: 5, 8: 4, 9: 1, 10: 4}
++ /opt/pyvenv/bin/python scripts/gen_decaps_rom.py --check
+PASS Decaps ROM: 104 instructions
++ /opt/pyvenv/bin/python tests/test_decaps_schedule.py --require-oracle
+PASS 14 frozen OpenSSL Decaps cases: 2 valid, 12 altered ciphertexts; full trace and fixture consistency
+PASS 112 live independent OpenSSL Decaps cases (16 valid, 96 altered; identical ROM trace)
+PASS 112 additional reference Decaps comparisons
+PASS 65 single-bit ciphertext mutations; same full program trace
+PASS 32 dk hash mismatches, 3 invalid embedded public keys with recomputed hash, 6 length/type errors
+PASS 3 noncanonical secret coefficient reduction cases vs mathematical reference
+PASS 9 forced bounded sampler failures
+PASS 38 deliberate ROM mutations detected
+ROM counts: {1: 18, 2: 25, 3: 3, 4: 16, 5: 11, 6: 5, 7: 5, 8: 5, 9: 1, 10: 11, 11: 1, 12: 2, 13: 1}
++ /opt/pyvenv/bin/python tests/test_kem_schedule_chain.py
+PASS 8 KeyGen -> Encaps -> Decaps ROM chains, 8 tampered ciphertexts, 7 previous-key ciphertext cross-checks (model)
++ /opt/pyvenv/bin/python scripts/gen_unified_rom.py --check
+PASS unified ROM: 269 instructions, 3 legacy schedules normalized
++ /opt/pyvenv/bin/python tests/test_unified_structure.py
+PASS textual structure: one ROM, five datapath blocks, three matching frame layouts, shared parent banks; no standalone core instances
++ /opt/pyvenv/bin/python tests/test_unified.py --require-oracle
+PASS all 269 instruction fields: independent legacy decoders vs unified ROM
+PASS 16 frozen oracle jobs, consecutive mode changes without resetting model
+PASS 64 live OpenSSL jobs: KeyGen/Encaps/valid Decaps/modified Decaps
+PASS 80 shuffled mixed-operation transactions with persistent scratch banks
+PASS 57 malformed frame/type/op, key validation, injected sampler failure and abort cases; model wipe + recovery
+PASS 16 altered ciphertexts: exact rejection secret, identical ROM trace (not timing proof)
+PASS all 240 model transaction wipe paths; initialized scratch read checks
++ /opt/pyvenv/bin/python legacy/v0.1/model/test_mod_arith.py
+PASS Barrett: 16,777,216 unsigned inputs (full 24-bit domain)
+PASS add/sub: 11,082,241 pairs per operation
+PASS Montgomery reduction: 10,005 directed/random inputs
+PASS Montgomery/Barrett multiplication: 10,036 pairs
+ALL PYTHON MODEL TESTS PASSED
++ /opt/pyvenv/bin/python tests/test_review_v08d2.py
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth.tcl: 4 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v06.tcl: 9 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v07.tcl: 12 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08.tcl: 16 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08c1.tcl: 1 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08c2.tcl: 2 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08c3.tcl: 3 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08d.tcl: 4 mock synth invocations
+PASS padding formula: 1536 equivalence cases, including same-byte and exact-rate next-block positions (not RTL)
+PASS fixture I/O: no rewrite on match, rejects CRLF and corrupt content, explicit LF generation
+PASS abstract parallel wipe schedule: 9 reset/restart paths, all addresses visited, nominal 6016 clocks (not RTL)
+PASS all 8 Tcl scripts: generated XDC syntax and ordering (mock, not Vivado)
+SKIP RTL: no Icarus Verilog or Xilinx XSim on PATH. Model results are NOT RTL simulation.
+All requested available checks completed; see explicit SKIP lines for unavailable gates.
+exit_code=0

@@ -1,0 +1,12 @@
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth.tcl: 4 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v06.tcl: 9 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v07.tcl: 12 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08.tcl: 16 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08c1.tcl: 1 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08c2.tcl: 2 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08c3.tcl: 3 mock synth invocations
+PASS /mnt/data/pc_review_work/PolyCrypto/scripts/synth_v08d.tcl: 4 mock synth invocations
+PASS padding formula: 1536 equivalence cases, including same-byte and exact-rate next-block positions (not RTL)
+PASS fixture I/O: no rewrite on match, rejects CRLF and corrupt content, explicit LF generation
+PASS abstract parallel wipe schedule: 9 reset/restart paths, all addresses visited, nominal 6016 clocks (not RTL)
+PASS all 8 Tcl scripts: generated XDC syntax and ordering (mock, not Vivado)

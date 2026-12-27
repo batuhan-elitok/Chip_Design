@@ -1,0 +1,2 @@
+BLOCKED RTL preflight: no Icarus Verilog/vvp or Xilinx XSim on PATH; strict gate cannot run.
+exit_code=2

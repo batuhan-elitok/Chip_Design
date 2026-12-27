@@ -24,6 +24,7 @@ My primary interests include digital hardware design, computer architecture, har
 |---|---|---|
 | [ChaCha20-Poly1305](./ChaCha20_Poly1305) | FPGA-based authenticated encryption hardware implementation. | Published |
 | [AES-128 Pipelined Hardware Accelerator](./AES-128-Pipelined-Hardware-Accelerator) | Fully pipelined AES-128 encryption IP featuring a 20-stage datapath, AXI-Stream-style interface, pipelined key expansion, and FIFO-based flow control. | Published — RTL Validation Pending |
+| [PolyCrypto — ML-KEM-1024 Hardware Core](./PolyCrypto) | Post-quantum NIST FIPS 203 ML-KEM-1024 (CNSA 2.0) unified BRAM hardware engine (KeyGen, Encaps, Decaps) with parallel leaf zeroization and separated public/secret security wrapper. | Published — XSim & Basys 3 Post-Route Verified |
 | NPU Architecture | Modular neural processing architecture for hardware-accelerated AI inference. | In Development |
 | Processor Architectures | Processor datapaths, control units, and instruction execution architectures. | Ongoing |
 
