@@ -68,6 +68,10 @@ Each project folder contains its own setup, simulation, and synthesis instructio
 
 As a management team member of **SUBÜ ASIC**, I contribute to technical research, educational activities, community development, and engineering projects in chip design and edge artificial intelligence.
 
+### License
+
+This repository is licensed under the [MIT License](./LICENSE).
+
 ---
 
 <a id="turkce"></a>
@@ -133,3 +137,7 @@ Her proje klasörünün kendi `README.md` dosyasında sıfırdan kurulum, simül
 ### SUBÜ ASIC
 
 **SUBÜ ASIC** yönetim ekibi üyesi olarak çip tasarımı ve uç yapay zeka alanlarında teknik araştırmalara, eğitim faaliyetlerine, topluluk gelişimine ve mühendislik projelerine katkı sağlıyorum.
+
+### Lisans
+
+Bu depo [MIT Lisansı](./LICENSE) ile lisanslanmıştır.
