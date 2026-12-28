@@ -32,7 +32,9 @@ jobs:
           python3 scripts/run_checks.py --require-oracle --require-rtl 2>&1 | tee regression.txt
       - name: Check tracked files remain clean
         working-directory: PolyCrypto
-        run: git diff --exit-code -- .
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git diff --exit-code -- .
 
   aes256-gcm:
     name: AES-256-GCM
