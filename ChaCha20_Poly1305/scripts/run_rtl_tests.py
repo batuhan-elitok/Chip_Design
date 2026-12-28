@@ -51,7 +51,11 @@ def main():
     ap.add_argument("--bench", help="Run a single named testbench")
     a = ap.parse_args()
 
-    rtl_files = sorted(str(p.relative_to(P)) for p in (P / "rtl").rglob("*.v"))
+    rtl_files = sorted(
+        str(p.relative_to(P))
+        for p in (P / "rtl").rglob("*.v")
+        if p.name != "aead_basys3_top.v"
+    )
     tops = [a.bench] if a.bench else list(TESTBENCHES)
     for t in tops:
         if t not in TESTBENCHES:
