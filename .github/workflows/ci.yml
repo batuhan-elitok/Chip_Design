@@ -1,0 +1,108 @@
+name: Chip Design Hardware CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  polycrypto:
+    name: PolyCrypto (ML-KEM-1024)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: debian:trixie
+    steps:
+      - name: Install toolchain (GCC, OpenSSL 3.5+, Icarus, Verilator)
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 gcc libc6-dev libssl-dev openssl iverilog verilator
+      - uses: actions/checkout@v4
+      - name: Verilator lint (mlkem_secure_wrapper)
+        working-directory: PolyCrypto
+        run: |
+          set -o pipefail
+          verilator --lint-only -Wall -Wno-fatal --top-module mlkem_secure_wrapper rtl/*.v 2>&1 | tee lint.log
+      - name: Run C exhaustive, ML-KEM-1024 models, OpenSSL 3.5+ oracle, ACVP & 10 RTL testbenches
+        working-directory: PolyCrypto
+        run: |
+          set -o pipefail
+          python3 scripts/run_checks.py --require-oracle --require-rtl 2>&1 | tee regression.txt
+      - name: Check tracked files remain clean
+        working-directory: PolyCrypto
+        run: git diff --exit-code -- .
+
+  aes256-gcm:
+    name: AES-256-GCM
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: debian:trixie
+    steps:
+      - name: Install toolchain (Python, OpenSSL 3.5+, Icarus)
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 openssl iverilog
+      - uses: actions/checkout@v4
+      - name: Run NIST KAT + OpenSSL 3.5+ model & vector generation
+        working-directory: AES-256-GCM
+        run: |
+          python3 model/aes256_gcm_ref.py --require-oracle
+          python3 scripts/gen_vectors.py
+      - name: Run AES-256-GCM RTL simulations (Icarus Verilog)
+        working-directory: AES-256-GCM
+        run: |
+          set -o pipefail
+          iverilog -g2012 -Wall -s tb_aes256_core -o build_core.vvp rtl/*.v tb/tb_aes256_core.sv
+          vvp build_core.vvp | tee core.log
+          grep -q "PASS tb_aes256_core:" core.log
+          iverilog -g2012 -Wall -s tb_aes256_gcm -o build_gcm.vvp rtl/*.v tb/tb_aes256_gcm.sv
+          vvp build_gcm.vvp | tee gcm.log
+          grep -q "PASS tb_aes256_gcm:" gcm.log
+
+  pqc-hybrid-cnsa2:
+    name: PQC Hybrid CNSA 2.0 (ML-KEM-1024 + AES-256-GCM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: debian:trixie
+    steps:
+      - name: Install toolchain (Python, OpenSSL 3.5+, Icarus)
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 openssl iverilog
+      - uses: actions/checkout@v4
+      - name: Generate end-to-end OpenSSL 3.5+ hybrid golden vectors
+        working-directory: PQC_Hybrid_CNSA2
+        run: python3 scripts/gen_hybrid_vectors.py
+      - name: Run end-to-end hybrid RTL simulation (Icarus Verilog)
+        working-directory: PQC_Hybrid_CNSA2
+        run: |
+          set -o pipefail
+          iverilog -g2012 -Wall -s tb_pqc_cnsa2_hybrid -o build_hybrid.vvp \
+            ../PolyCrypto/rtl/*.v ../AES-256-GCM/rtl/*.v rtl/*.v tb/tb_pqc_cnsa2_hybrid.sv
+          vvp build_hybrid.vvp | tee hybrid.log
+          grep -q "PASS tb_pqc_cnsa2_hybrid:" hybrid.log
+
+  aes128-pipelined:
+    name: AES-128 Pipelined
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog
+      - name: Run Python golden model & 4/4 RTL test configurations
+        working-directory: AES-128-Pipelined-Hardware-Accelerator
+        run: |
+          python3 scripts/check_model.py
+          python3 scripts/run_tests.py
+
+  chacha20-poly1305:
+    name: ChaCha20-Poly1305
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run RFC 8439 Python golden model (6/6)
+        working-directory: ChaCha20_Poly1305
+        run: |
+          set -o pipefail
+          python3 scripts/golden_model.py | tee golden.log
+          grep -q "GOLDEN_MODEL: 6/6 PASS" golden.log
