@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
-| Date             : Mon Dec 28 22:12:28 2026
+| Date             : Tue Dec 29 01:13:45 2026
 | Host             : Bthn_Elit running 64-bit major release  (build 9200)
 | Command          : report_power -file build/synth_mldsa87/xc7a35tcpg236-1_10.0ns/power_estimate.rpt
 | Design           : mldsa87_secure_wrapper
@@ -30,14 +30,14 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.292        |
+| Total On-Chip Power (W)  | 0.290        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.223        |
+| Dynamic (W)              | 0.220        |
 | Device Static (W)        | 0.070        |
 | Effective TJA (C/W)      | 5.0          |
-| Max Ambient (C)          | 83.5         |
-| Junction Temperature (C) | 26.5         |
+| Max Ambient (C)          | 83.6         |
+| Junction Temperature (C) | 26.4         |
 | Confidence Level         | Medium       |
 | Setting File             | ---          |
 | Simulation Activity File | ---          |
@@ -53,17 +53,17 @@ Table of Contents
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
 | Clocks         |     0.010 |        3 |       --- |             --- |
-| Slice Logic    |     0.053 |    16531 |       --- |             --- |
-|   LUT as Logic |     0.052 |    11611 |     20800 |           55.82 |
+| Slice Logic    |     0.052 |    16612 |       --- |             --- |
+|   LUT as Logic |     0.051 |    11597 |     20800 |           55.75 |
 |   CARRY4       |     0.001 |      289 |      8150 |            3.55 |
-|   Register     |    <0.001 |     3346 |     41600 |            8.04 |
-|   F7/F8 Muxes  |    <0.001 |      209 |     32600 |            0.64 |
+|   Register     |    <0.001 |     3412 |     41600 |            8.20 |
+|   F7/F8 Muxes  |    <0.001 |      218 |     32600 |            0.67 |
 |   Others       |     0.000 |       34 |       --- |             --- |
-| Signals        |     0.099 |    13460 |       --- |             --- |
-| Block RAM      |     0.058 |     16.5 |        50 |           33.00 |
+| Signals        |     0.097 |    13453 |       --- |             --- |
+| Block RAM      |     0.059 |     16.5 |        50 |           33.00 |
 | DSPs           |     0.002 |        2 |        90 |            2.22 |
 | Static Power   |     0.070 |          |           |                 |
-| Total          |     0.292 |          |           |                 |
+| Total          |     0.290 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
 
 
@@ -73,7 +73,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.228 |       0.218 |      0.010 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.226 |       0.216 |      0.010 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.013 |       0.000 |      0.013 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -142,16 +142,16 @@ Table of Contents
 +------------------------+-----------+
 | Name                   | Power (W) |
 +------------------------+-----------+
-| mldsa87_secure_wrapper |     0.223 |
-|   u_core               |     0.222 |
+| mldsa87_secure_wrapper |     0.220 |
+|   u_core               |     0.220 |
 |     u_aux              |     0.004 |
 |     u_byte_mem         |     0.018 |
-|     u_codec            |     0.006 |
-|     u_keccak           |     0.123 |
+|     u_codec            |     0.005 |
+|     u_keccak           |     0.121 |
 |     u_ntt              |     0.017 |
 |       u_mul            |     0.009 |
 |       u_tw_rom         |     0.003 |
-|     u_poly_mem         |     0.045 |
+|     u_poly_mem         |     0.046 |
 |     u_sampler          |     0.002 |
 +------------------------+-----------+
 

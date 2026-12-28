@@ -13,7 +13,7 @@
 
 **ML-DSA-87** (formerly CRYSTALS-Dilithium, NIST Security Category 5) completes the **NSA CNSA 2.0** cryptographic hardware triad alongside [`PolyCrypto` (ML-KEM-1024)](../PolyCrypto) and [`AES-256-GCM`](../AES-256-GCM).
 
-This project implements a complete, synthesis-ready **NIST FIPS 204 `ML-DSA-87`** hardware core (`KeyGen`, `Sign` with full hardware rejection loop, `Verify`, and parallel `Zeroize`) targeting the **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA at 100 MHz** — verified byte-for-byte against **OpenSSL 3.5.4**, a pure Python FIPS 204 golden model, exhaustive C 23-bit arithmetic proofs, and **9/9 Vivado XSim & Icarus Verilog RTL testbenches**.
+This project implements a complete, synthesis-ready **NIST FIPS 204 `ML-DSA-87`** hardware core (`KeyGen`, `Sign` with full hardware rejection loop, `Verify`, and parallel `Zeroize`) targeting the **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA at 100 MHz** — verified byte-for-byte against **OpenSSL 3.5.4**, a pure Python FIPS 204 golden model, exhaustive C 23-bit arithmetic proofs, and **10/10 Vivado XSim & Icarus Verilog RTL testbenches**.
 
 ### Key Architectural Highlights
 
@@ -22,7 +22,7 @@ This project implements a complete, synthesis-ready **NIST FIPS 204 `ML-DSA-87`*
 - **Unified Synchronous TDP BRAM Architecture:** UG901 `WRITE_FIRST` `poly_mem` (`16384 × 24-bit`, 64 polynomial slots, 12 BRAM36) + `byte_mem` (`16384 × 8-bit`, 16 KB, 4 BRAM36). Streams matrix $\hat{A}$ (`8×7`) on-the-fly while caching $\hat{s}_1, \hat{s}_2, \hat{t}_0$ across signing rejection iterations ($\kappa = 0, 7, 14, \dots$).
 - **64-bit Lane-Buffered `keccak_sponge`:** Eliminates 1600-bit dynamic byte muxing; supports `SHAKE128/256` and infinite XOF streaming with 1-cycle synchronous `abort` zeroization.
 - **Pure + Internal FIPS 204 Modes:** Supports both **Pure ML-DSA** (`0x00 || len(ctx) || ctx || M`, OpenSSL 3.5+ default with arbitrary 0–255 B context strings) and **Internal ML-DSA** (FIPS 204 ACVP `message-encoding:0`), plus both **Hedged** (TRNG) and **Deterministic** signing.
-- **Production Security Wrapper (`mldsa87_secure_wrapper`):** Default `TEST_DETERMINISTIC = 0` enforces external TRNG/DRBG entropy (`rng_valid/data/ready/fault`), isolates public outputs (`pk/sig` on `pub_out`) from secret key output (`sk` on `sec_out`), performs constant-time 64-byte $\tilde{c}$ comparison, strict FIPS 204 `HintBitUnpack` validation, and automatic **8,192-cycle parallel dual-port BRAM + Keccak zeroization** after every operation or on fault/abort.
+- **Production Security Wrapper (`mldsa87_secure_wrapper`) & SoC AXI Wrapper (`mldsa87_axi_wrapper`):** Default `TEST_DETERMINISTIC = 0` enforces external TRNG/DRBG entropy (`rng_valid/data/ready/fault`), isolates public outputs (`pk/sig` on `pub_out`) from secret key output (`sk` on `sec_out`), performs constant-time 64-byte $\tilde{c}$ comparison, strict FIPS 204 `HintBitUnpack` validation, and automatic **8,192-cycle parallel dual-port BRAM + Keccak zeroization** after every operation or on fault/abort. `rtl/mldsa87_axi_wrapper.v` exposes standard **AXI4-Lite** CSR/IRQ control (`VERSION=0x02040087`) and separated **AXI4-Stream** public/secret buses (`s_axis_in`, `m_axis_pub`, `m_axis_sec`).
 
 ### Hardware Architecture
 
@@ -59,21 +59,21 @@ Full out-of-context synthesis, placement, physical optimization, and routing on 
 
 | Metric | Used | Available (Basys 3) | Utilization |
 |---|---:|---:|---:|
-| **Slice LUTs** | **11,611** | 20,800 | **55.82%** |
-| **Slice Flip-Flops** | **3,346** | 41,600 | **8.04%** |
+| **Slice LUTs** | **11,597** | 20,800 | **55.75%** |
+| **Slice Flip-Flops** | **3,412** | 41,600 | **8.20%** |
 | **Latches** | **0** | 41,600 | **0.00%** |
 | **Block RAM Tiles** | **16.5** (`16 RAMB36` + `1 RAMB18`) | 50 | **33.00%** |
 | **DSP48E1 Slices** | **2** | 90 | **2.22%** |
-| **Post-Route Setup WNS / TNS** | **+0.045 ns** / `0.000 ns` | 8,908 endpoints | **100 MHz Closed (0 failing)** |
-| **Post-Route Hold WHS / THS** | **+0.125 ns** / `0.000 ns` | 8,908 endpoints | **PASS (0 failing)** |
-| **Estimated Fmax** | **~100.5 MHz** | — | Post-Route slow corner |
-| **Total On-Chip Power** | **0.292 W** | — | 0.223 W dynamic / 0.070 W static |
+| **Post-Route Setup WNS / TNS** | **+0.106 ns** / `0.000 ns` | 9,045 endpoints | **100 MHz Closed (0 failing)** |
+| **Post-Route Hold WHS / THS** | **+0.132 ns** / `0.000 ns` | 9,045 endpoints | **PASS (0 failing)** |
+| **Estimated Fmax** | **~101.1 MHz** | — | Post-Route slow corner |
+| **Total On-Chip Power** | **0.290 W** | — | 0.220 W dynamic / 0.070 W static |
 
 ### Full-System Basys 3 Live USB-UART Bitstream (`mldsa87_basys3_top` @ 100 MHz)
 
-`rtl/fpga/mldsa87_basys3_top.v` wraps `mldsa87_secure_wrapper` with a 115,200-baud (`8N1`) streaming UART controller (`0xA5` framed commands: `0x01 PING`, `0x10 KEYGEN`, `0x11 SIGN`, `0x12 VERIFY`, `0x30 ZEROIZE`), `btnC` reset, `btnU` **Hardware Panic Zeroize**, and 16 status LEDs (`led[4]` = Verify VALID, `led[5]` = Verify INVALID / tamper alert).
+`rtl/fpga/mldsa87_basys3_top.v` wraps `mldsa87_secure_wrapper` (`TEST_DETERMINISTIC = 0`, routing entropy bytes strictly to `rng_*`) with a 115,200-baud (`8N1`) streaming UART controller (`0xA5` framed commands: `0x01 PING`, `0x10 KEYGEN`, `0x11 SIGN`, `0x12 VERIFY`, `0x30 ZEROIZE`), `btnC` reset, `btnU` **Hardware Panic Zeroize**, and 16 status LEDs (`led[4]` = Verify VALID, `led[5]` = Verify INVALID / tamper alert).
 
-- **Post-Route Utilization & Bitstream (`reports/basys3_uart_100mhz/`):** **11,867 / 20,800 LUTs (57.05%)**, **3,551 FFs (0 latches)**, **16.5 BRAM**, **2 DSP48E1**, **21 bonded IOBs**, **100.0 MHz closed** (`WNS +0.033 ns`, `WHS +0.062 ns`, `0 / 10,974` failing endpoints, `0.327 W`), **0 DRC errors / 0 warnings** on `write_bitstream` (SPIx4 compressed `mldsa87_basys3.bit`).
+- **Post-Route Utilization & Bitstream (`reports/basys3_uart_100mhz/`):** **11,839 / 20,800 LUTs (56.92%)**, **3,613 FFs (0 latches)**, **16.5 BRAM**, **2 DSP48E1**, **21 bonded IOBs**, **100.0 MHz closed** (`WNS +0.418 ns`, `WHS +0.050 ns`, Est. Fmax `~104.4 MHz`, `0 / 11,155` failing endpoints, `0.322 W`), **0 DRC errors / 0 warnings** on `write_bitstream` (SPIx4 compressed `mldsa87_basys3.bit`).
 
 ```bash
 # Build Basys 3 100 MHz compressed bitstream (outputs build/basys3_uart_top/mldsa87_basys3.bit)
@@ -97,7 +97,7 @@ python scripts/demo_uart_client.py --port COM4 --mode demo
 | **Verify** (`verify_ok` + tamper check) | **226,462** | **2.26 ms** | Constant-time 64 B $\tilde{c}$ compare + zeroize |
 | **Parallel Zeroize** (abort / post-op) | **8,192** | **81.9 µs** | Dual-port simultaneous `poly_mem` + `byte_mem` wipe |
 
-### Verification Suite (9/9 RTL Testbenches + ACVP FIPS 204 + Live OpenSSL 3.5+ + C Exhaustive)
+### Verification Suite (10/10 RTL Testbenches + ACVP FIPS 204 + Live OpenSSL 3.5+ + C Exhaustive)
 
 | Suite | Scope | Status |
 |---|---|---|
@@ -112,14 +112,15 @@ python scripts/demo_uart_client.py --port COM4 --mode demo
 | `tb/tb_codec.sv` | All 11 pack/unpack modes + strict FIPS 204 `HintBitUnpack` rejection | **PASS** |
 | `tb/tb_unified.sv` | End-to-end KeyGen, Pure+ctx Sign (multi-iter rejection), Internal Sign, Verify & tamper checks vs. OpenSSL 3.5+ | **PASS** |
 | `tb/tb_secure_wrapper.sv` | Production wrapper (`TEST_DETERMINISTIC=0`): TRNG KeyGen, Hedged/Det Sign, pub/sec isolation, `rng_fault` → parallel zeroize → recovery | **PASS** |
-| `tb/tb_mldsa87_uart.sv` | Full Basys 3 USB-UART bridge (`PING`, `KEYGEN`, `SIGN`, `VERIFY` valid+tamper, `ZEROIZE`, `btnU` panic zeroize) | **PASS** |
+| `tb/tb_mldsa87_uart.sv` | Full Basys 3 USB-UART bridge (`TEST_DETERMINISTIC=0` `rng_*`, `PING`, `KEYGEN`, Hedged & Det `SIGN`, `VERIFY` valid+tamper, `ZEROIZE`, `btnU` panic zeroize) | **PASS** |
+| `tb/tb_mldsa87_axi.sv` | AXI4-Lite CSR/IRQ + AXI4-Stream (`s_axis_in`, `m_axis_pub`, `m_axis_sec`) backpressure stalls, KeyGen, Hedged Sign, Verify valid+tamper, `ZEROIZE_REQ` | **PASS** |
 
 ### Quick Start & Reproduction
 
 ```bash
 cd ML_DSA_87
 
-# 1. Full regression (C exhaustive + OpenSSL 3.5+ oracle + all 9 RTL benches on XSim or Icarus Verilog)
+# 1. Full regression (C exhaustive + OpenSSL 3.5+ oracle + all 10 RTL benches on XSim or Icarus Verilog)
 python3 scripts/run_checks.py --require-oracle --require-rtl
 
 # 2. Run a single RTL testbench
@@ -138,7 +139,7 @@ vivado -mode batch -source scripts/synth_mldsa87.tcl -tclargs xc7a35tcpg236-1 10
 
 **ML-DSA-87** (eski adıyla CRYSTALS-Dilithium, NIST Güvenlik Seviyesi 5), [`PolyCrypto` (ML-KEM-1024)](../PolyCrypto) ve [`AES-256-GCM`](../AES-256-GCM) çekirdeklerinin yanına eklenerek **NSA CNSA 2.0** donanım üçlüsünü tamamlar.
 
-Bu proje, **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA üzerinde 100 MHz** saat frekansında çalışan eksiksiz bir **NIST FIPS 204 `ML-DSA-87`** dijital imza donanım çekirdeğini (`KeyGen`, tam donanım rejection döngülü `Sign`, `Verify` ve paralel `Zeroize`) içerir. Tasarım, canlı **OpenSSL 3.5.4**, saf Python FIPS 204 altın referans modeli, C dilinde kapsamlı 23-bit aritmetik kanıtları ve **9/9 Vivado XSim + Icarus Verilog RTL testbench** paketi ile bayt-birebir doğrulanmıştır.
+Bu proje, **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA üzerinde 100 MHz** saat frekansında çalışan eksiksiz bir **NIST FIPS 204 `ML-DSA-87`** dijital imza donanım çekirdeğini (`KeyGen`, tam donanım rejection döngülü `Sign`, `Verify` ve paralel `Zeroize`) içerir. Tasarım, canlı **OpenSSL 3.5.4**, saf Python FIPS 204 altın referans modeli, C dilinde kapsamlı 23-bit aritmetik kanıtları ve **10/10 Vivado XSim + Icarus Verilog RTL testbench** paketi ile bayt-birebir doğrulanmıştır.
 
 ### Mimari Öne Çıkanlar
 
@@ -147,7 +148,7 @@ Bu proje, **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA üzerinde 100 MHz** saat f
 - **Birleşik Senkron TDP BRAM Mimarisi:** UG901 `WRITE_FIRST` uyumlu `poly_mem` (`16384 × 24-bit`, 64 polinom yuvası, 12 BRAM36) + `byte_mem` (`16384 × 8-bit`, 16 KB, 4 BRAM36). $\hat{A}$ (`8×7`) matrisi depolanmadan anlık akışla üretilir; $\hat{s}_1, \hat{s}_2, \hat{t}_0$ imzalama rejection döngüleri boyunca NTT domeninde önbellekte tutulur.
 - **64-bit Lane Tamponlu `keccak_sponge`:** 1600-bit dinamik byte mux'larını ortadan kaldırır; `SHAKE128/256` ve tek çevrimlik senkron `abort` sıfırlamalı sonsuz XOF akışını destekler.
 - **Pure + Internal FIPS 204 Desteği:** Hem **Pure ML-DSA** (`0x00 || len(ctx) || ctx || M` — OpenSSL 3.5+ varsayılanı, 0–255 B `context-string` destekli) hem **Internal ML-DSA** (`message-encoding:0`, FIPS 204 ACVP uyumlu) ile **Hedged** (TRNG) ve **Deterministik** imzalama desteklenir.
-- **Üretim Güvenlik Sarmalayıcısı (`mldsa87_secure_wrapper`):** Varsayılan `TEST_DETERMINISTIC = 0` modu harici TRNG/DRBG entropisini (`rng_valid/data/ready/fault`) zorunlu kılar; açık çıktıları (`pk/sig` → `pub_out`) gizli anahtar kanalından (`sk` → `sec_out`) ayırır; sabit zamanlı 64 B $\tilde{c}$ karşılaştırması, katı `HintBitUnpack` doğrulaması ve her işlem/hata/iptal sonrası **8.192 çevrimlik paralel çift-port BRAM + Keccak sıfırlaması** uygular.
+- **Üretim Güvenlik Sarmalayıcısı (`mldsa87_secure_wrapper`) ve SoC AXI Sarmalayıcısı (`mldsa87_axi_wrapper`):** Varsayılan `TEST_DETERMINISTIC = 0` modu harici TRNG/DRBG entropisini (`rng_valid/data/ready/fault`) zorunlu kılar; açık çıktıları (`pk/sig` → `pub_out`) gizli anahtar kanalından (`sk` → `sec_out`) ayırır; sabit zamanlı 64 B $\tilde{c}$ karşılaştırması, katı `HintBitUnpack` doğrulaması ve her işlem/hata/iptal sonrası **8.192 çevrimlik paralel çift-port BRAM + Keccak sıfırlaması** uygular. `rtl/mldsa87_axi_wrapper.v` standart **AXI4-Lite** kontrol/IRQ (`VERSION=0x02040087`) ve ayrılmış **AXI4-Stream** açık/gizli veri yolları sunar.
 
 ### Donanım Mimarisi
 
@@ -184,21 +185,21 @@ flowchart TB
 
 | Metrik | Kullanılan | Toplam (Basys 3) | Kullanım Oranı |
 |---|---:|---:|---:|
-| **Slice LUT** | **11.611** | 20.800 | **%55,82** |
-| **Slice Flip-Flop** | **3.346** | 41.600 | **%8,04** |
+| **Slice LUT** | **11.597** | 20.800 | **%55,75** |
+| **Slice Flip-Flop** | **3.412** | 41.600 | **%8,20** |
 | **Latch** | **0** | 41.600 | **%0,00** |
 | **Block RAM** | **16,5** (`16 RAMB36` + `1 RAMB18`) | 50 | **%33,00** |
 | **DSP48E1** | **2** | 90 | **%2,22** |
-| **Post-Route Setup WNS / TNS** | **+0,045 ns** / `0,000 ns` | 8.908 uç nokta | **100 MHz Kapalı (0 ihlal)** |
-| **Post-Route Hold WHS / THS** | **+0,125 ns** / `0,000 ns` | 8.908 uç nokta | **PASS (0 ihlal)** |
-| **Tahmini Fmax** | **~100,5 MHz** | — | Post-Route yavaş köşe |
-| **Toplam Çip İçi Güç** | **0,292 W** | — | 0,223 W dinamik / 0,070 W statik |
+| **Post-Route Setup WNS / TNS** | **+0,106 ns** / `0,000 ns` | 9.045 uç nokta | **100 MHz Kapalı (0 ihlal)** |
+| **Post-Route Hold WHS / THS** | **+0,132 ns** / `0,000 ns` | 9.045 uç nokta | **PASS (0 ihlal)** |
+| **Tahmini Fmax** | **~101,1 MHz** | — | Post-Route yavaş köşe |
+| **Toplam Çip İçi Güç** | **0,290 W** | — | 0,220 W dinamik / 0,070 W statik |
 
 ### Tam Sistem Basys 3 Canlı USB-UART Bitstream (`mldsa87_basys3_top` @ 100 MHz)
 
-`rtl/fpga/mldsa87_basys3_top.v`, çekirdeği 115.200 baud (`8N1`) akışlı UART kontrolcüsü (`0xA5` çerçeveli `0x01 PING`, `0x10 KEYGEN`, `0x11 SIGN`, `0x12 VERIFY`, `0x30 ZEROIZE`), `btnC` reset, `btnU` **Donanım Panik Zeroize** ve 16 durum LED'i (`led[4]` = Verify GEÇERLİ, `led[5]` = Verify GEÇERSİZ / tamper alarmı) ile sarar.
+`rtl/fpga/mldsa87_basys3_top.v`, üretim modundaki çekirdeği (`TEST_DETERMINISTIC = 0`, entropi baytları doğrudan `rng_*` portuna yönlendirilir) 115.200 baud (`8N1`) akışlı UART kontrolcüsü (`0xA5` çerçeveli `0x01 PING`, `0x10 KEYGEN`, `0x11 SIGN`, `0x12 VERIFY`, `0x30 ZEROIZE`), `btnC` reset, `btnU` **Donanım Panik Zeroize** ve 16 durum LED'i (`led[4]` = Verify GEÇERLİ, `led[5]` = Verify GEÇERSİZ / tamper alarmı) ile sarar.
 
-- **Post-Route Kaynak ve Bitstream (`reports/basys3_uart_100mhz/`):** **11.867 / 20.800 LUT (%57,05)**, **3.551 FF (0 latch)**, **16,5 BRAM**, **2 DSP48E1**, **21 IOB**, **100,0 MHz kapalı** (`WNS +0,033 ns`, `WHS +0,062 ns`, `0 / 10.974` ihlal, `0,327 W`), `write_bitstream` üzerinde **0 DRC hatası / 0 uyarı** (SPIx4 sıkıştırılmış `mldsa87_basys3.bit`).
+- **Post-Route Kaynak ve Bitstream (`reports/basys3_uart_100mhz/`):** **11.839 / 20.800 LUT (%56,92)**, **3.613 FF (0 latch)**, **16,5 BRAM**, **2 DSP48E1**, **21 IOB**, **100,0 MHz kapalı** (`WNS +0,418 ns`, `WHS +0,050 ns`, Tahmini Fmax `~104,4 MHz`, `0 / 11.155` ihlal, `0,322 W`), `write_bitstream` üzerinde **0 DRC hatası / 0 uyarı** (SPIx4 sıkıştırılmış `mldsa87_basys3.bit`).
 
 ```bash
 # Basys 3 100 MHz sıkıştırılmış bitstream üretimi (build/basys3_uart_top/mldsa87_basys3.bit)
@@ -222,7 +223,7 @@ python scripts/demo_uart_client.py --port COM4 --mode demo
 | **Verify** (`verify_ok` + tamper reddi) | **226.462** | **2,26 ms** | Sabit zamanlı 64 B $\tilde{c}$ karşılaştırma + zeroize |
 | **Paralel Zeroize** (abort / işlem sonu) | **8.192** | **81,9 µs** | Çift-port eşzamanlı `poly_mem` + `byte_mem` silme |
 
-### Doğrulama Paketi (9/9 RTL Testbench + ACVP FIPS 204 + Canlı OpenSSL 3.5+ + C Kapsamlı)
+### Doğrulama Paketi (10/10 RTL Testbench + ACVP FIPS 204 + Canlı OpenSSL 3.5+ + C Kapsamlı)
 
 | Paket | Kapsam | Durum |
 |---|---|---|
@@ -237,14 +238,15 @@ python scripts/demo_uart_client.py --port COM4 --mode demo
 | `tb/tb_codec.sv` | Tüm 11 pack/unpack modu + katı FIPS 204 `HintBitUnpack` reddi | **PASS** |
 | `tb/tb_unified.sv` | Uçtan uca KeyGen, Pure+ctx Sign (çoklu rejection), Internal Sign, Verify & tamper testleri (OpenSSL 3.5+ byte-exact) | **PASS** |
 | `tb/tb_secure_wrapper.sv` | Üretim sarmalayıcısı (`TEST_DETERMINISTIC=0`): TRNG KeyGen, Hedged/Det Sign, pub/sec izolasyonu, `rng_fault` → paralel zeroize → kurtarma | **PASS** |
-| `tb/tb_mldsa87_uart.sv` | Tam Basys 3 USB-UART köprüsü (`PING`, `KEYGEN`, `SIGN`, `VERIFY` geçerli+tamper, `ZEROIZE`, `btnU` panik zeroize) | **PASS** |
+| `tb/tb_mldsa87_uart.sv` | Tam Basys 3 USB-UART köprüsü (`TEST_DETERMINISTIC=0` `rng_*`, `PING`, `KEYGEN`, Hedged & Det `SIGN`, `VERIFY` geçerli+tamper, `ZEROIZE`, `btnU` panik zeroize) | **PASS** |
+| `tb/tb_mldsa87_axi.sv` | AXI4-Lite CSR/IRQ + AXI4-Stream (`s_axis_in`, `m_axis_pub`, `m_axis_sec`) geri basınç, KeyGen, Hedged Sign, Verify geçerli+tamper, `ZEROIZE_REQ` | **PASS** |
 
 ### Hızlı Başlangıç ve Yeniden Üretim
 
 ```bash
 cd ML_DSA_87
 
-# 1. Tam doğrulama paketi (C kapsamlı aritmetik + OpenSSL 3.5+ oracle + 9/9 RTL testi)
+# 1. Tam doğrulama paketi (C kapsamlı aritmetik + OpenSSL 3.5+ oracle + 10/10 RTL testi)
 python3 scripts/run_checks.py --require-oracle --require-rtl
 
 # 2. Tek bir RTL testbench'ini çalıştırma

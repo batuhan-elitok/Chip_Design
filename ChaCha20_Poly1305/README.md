@@ -26,7 +26,7 @@ flowchart LR
 | **Full System (UART + Basys 3)** | `aead_basys3_top` | **6,646** | **5,295** | **0** | **16** | **75.00 MHz** | WNS `+0.132 ns`, WHS `+0.017 ns` |
 | **Core OOC** | `chacha20_poly1305_aead` | **5,422** *(+348 LUTRAM)* | **3,776** | **0** | **16** | **84.50 MHz** *(est. Fmax)* | 4 KB encrypt: 4,246 cycles |
 
-- **Vivado XSim Regression:** `11/11 PASS` (`reports/regression_status.txt`)
+- **Vivado XSim / Icarus Verilog Regression:** `11/11 PASS` (`scripts/run_rtl_tests.py` & `reports/regression_status.txt`, verified in GitHub Actions CI)
 - **Independent Python Golden Model:** `6/6 PASS` (`scripts/golden_model.py`)
 
 ### Repository Layout
@@ -53,9 +53,16 @@ python scripts/golden_model.py
 
 Expected output: `GOLDEN_MODEL: 6/6 PASS`.
 
-#### 2. Run All 11 Vivado Testbenches
+#### 2. Run All 11 RTL Testbenches (XSim or Icarus Verilog — Command Line)
 
-Open `vivado_project/chacha20_poly1305_final.xpr` in Vivado 2025.2 (default synthesis top: `aead_basys3_top`, default sim top: `tb_aead_verify`), then run in the Vivado Tcl Console:
+```bash
+cd ChaCha20_Poly1305
+python scripts/run_rtl_tests.py
+```
+
+Expected output: `ALL CHACHA20-POLY1305 RTL CHECKS PASSED: 11/11`.
+
+Alternatively, open `vivado_project/chacha20_poly1305_final.xpr` in Vivado 2025.2 (default synthesis top: `aead_basys3_top`, default sim top: `tb_aead_verify`) and run in the Vivado Tcl Console:
 
 ```tcl
 source [file join [file dirname [get_property DIRECTORY [current_project]]] scripts run_all_tests.tcl]
@@ -99,7 +106,7 @@ flowchart LR
 | **Tam Sistem (UART + Basys 3)** | `aead_basys3_top` | **6,646** | **5,295** | **0** | **16** | **75.00 MHz** | WNS `+0.132 ns`, WHS `+0.017 ns` |
 | **Core OOC** | `chacha20_poly1305_aead` | **5,422** *(+348 LUTRAM)* | **3,776** | **0** | **16** | **84.50 MHz** *(tahmini Fmax)* | 4 KB şifreleme: 4,246 çevrim |
 
-- **Vivado XSim Regresyonu:** `11/11 PASS` (`reports/regression_status.txt`)
+- **Vivado XSim / Icarus Verilog Regresyonu:** `11/11 PASS` (`scripts/run_rtl_tests.py` ve `reports/regression_status.txt`, GitHub Actions CI'da doğrulanır)
 - **Bağımsız Python Referans Modeli:** `6/6 PASS` (`scripts/golden_model.py`)
 
 ### Klasör Yapısı
@@ -121,7 +128,12 @@ flowchart LR
    ```
    Beklenen çıktı: `GOLDEN_MODEL: 6/6 PASS`.
 
-2. **11 Vivado testbench'inin tamamı:** `vivado_project/chacha20_poly1305_final.xpr` dosyasını Vivado 2025.2 ile açıp Tcl Console'da çalıştırın:
+2. **11 RTL testbench'inin tamamı (komut satırı — XSim veya Icarus Verilog):**
+   ```bash
+   cd ChaCha20_Poly1305
+   python scripts/run_rtl_tests.py
+   ```
+   Beklenen çıktı: `ALL CHACHA20-POLY1305 RTL CHECKS PASSED: 11/11`. Alternatif olarak `vivado_project/chacha20_poly1305_final.xpr` dosyasını Vivado 2025.2 ile açıp Tcl Console'da çalıştırın:
    ```tcl
    source [file join [file dirname [get_property DIRECTORY [current_project]]] scripts run_all_tests.tcl]
    ```

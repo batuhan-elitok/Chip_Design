@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
-| Date             : Mon Dec 28 23:17:04 2026
+| Date             : Tue Dec 29 01:20:19 2026
 | Host             : Bthn_Elit running 64-bit major release  (build 9200)
 | Command          : report_power -file C:/Users/16ava/Desktop/FPGA/Chip_Design/ML_DSA_87/build/basys3_uart_top/power_estimate.rpt
 | Design           : mldsa87_basys3_top
@@ -30,10 +30,10 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.327        |
+| Total On-Chip Power (W)  | 0.322        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.254        |
+| Dynamic (W)              | 0.249        |
 | Device Static (W)        | 0.073        |
 | Effective TJA (C/W)      | 5.0          |
 | Max Ambient (C)          | 83.4         |
@@ -52,20 +52,20 @@ Table of Contents
 +--------------------------+-----------+----------+-----------+-----------------+
 | On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
 +--------------------------+-----------+----------+-----------+-----------------+
-| Clocks                   |     0.022 |        3 |       --- |             --- |
-| Slice Logic              |     0.064 |    17105 |       --- |             --- |
-|   LUT as Logic           |     0.063 |    11855 |     20800 |           57.00 |
+| Clocks                   |     0.021 |        3 |       --- |             --- |
+| Slice Logic              |     0.063 |    17167 |       --- |             --- |
+|   LUT as Logic           |     0.061 |    11827 |     20800 |           56.86 |
 |   CARRY4                 |     0.001 |      318 |      8150 |            3.90 |
-|   Register               |    <0.001 |     3551 |     41600 |            8.54 |
-|   F7/F8 Muxes            |    <0.001 |      209 |     32600 |            0.64 |
+|   Register               |    <0.001 |     3613 |     41600 |            8.69 |
+|   F7/F8 Muxes            |    <0.001 |      219 |     32600 |            0.67 |
 |   LUT as Distributed RAM |    <0.001 |       12 |      9600 |            0.13 |
 |   Others                 |     0.000 |       42 |       --- |             --- |
-| Signals                  |     0.121 |    13936 |       --- |             --- |
-| Block RAM                |     0.039 |     16.5 |        50 |           33.00 |
+| Signals                  |     0.120 |    13900 |       --- |             --- |
+| Block RAM                |     0.040 |     16.5 |        50 |           33.00 |
 | DSPs                     |     0.002 |        2 |        90 |            2.22 |
-| I/O                      |     0.005 |       21 |       106 |           19.81 |
+| I/O                      |     0.004 |       21 |       106 |           19.81 |
 | Static Power             |     0.073 |          |           |                 |
-| Total                    |     0.327 |          |           |                 |
+| Total                    |     0.322 |          |           |                 |
 +--------------------------+-----------+----------+-----------+-----------------+
 
 
@@ -75,9 +75,9 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.256 |       0.246 |      0.010 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.252 |       0.242 |      0.010 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.013 |       0.000 |      0.013 |       NA    | Unspecified | NA         |
-| Vcco33    |       3.300 |     0.003 |       0.002 |      0.001 |       NA    | Unspecified | NA         |
+| Vcco33    |       3.300 |     0.002 |       0.001 |      0.001 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -144,10 +144,10 @@ Table of Contents
 +--------------------+-----------+
 | Name               | Power (W) |
 +--------------------+-----------+
-| mldsa87_basys3_top |     0.254 |
-|   u_uart_top       |     0.249 |
-|     u_mldsa        |     0.246 |
-|       u_core       |     0.246 |
+| mldsa87_basys3_top |     0.249 |
+|   u_uart_top       |     0.245 |
+|     u_mldsa        |     0.243 |
+|       u_core       |     0.242 |
 +--------------------+-----------+
 
 

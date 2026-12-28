@@ -28,8 +28,8 @@ Every core is designed in synthesizable Verilog/SystemVerilog with cycle-accurat
 
 | Project | Description | Status |
 |---|---|---|
-| [ML-DSA-87 — Post-Quantum Digital Signature Core](./ML_DSA_87) | Post-quantum NIST FIPS 204 ML-DSA-87 (CNSA 2.0 / NIST Level 5) unified BRAM hardware core (KeyGen, Sign with hardware rejection loop, Verify, parallel zeroize) featuring a 2-DSP 4-stage Solinas multiplier, 0-DSP `Decompose`, 64-bit lane Keccak, Pure+Internal modes, production TRNG/channel-isolated wrapper, plus Basys 3 115,200-baud USB-UART board bitstream & PC demo client. | Published — Core + UART XSim (9/9), ACVP, OpenSSL 3.5+ & Basys 3 100 MHz Bitstream Verified (11,867 LUTs full board, 2 DSPs) |
-| [PolyCrypto — ML-KEM-1024 Hardware Core](./PolyCrypto) | Post-quantum NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 security level) unified BRAM hardware engine (KeyGen, Encaps, Decaps) with 4-stage Barrett pipeline, 64-bit lane Keccak, parallel leaf zeroization, and public/secret channel separation. | Published — XSim (10/10) & Basys 3 Post-Route Verified (10,942 LUTs @ 100 MHz) |
+| [ML-DSA-87 — Post-Quantum Digital Signature Core](./ML_DSA_87) | Post-quantum NIST FIPS 204 ML-DSA-87 (CNSA 2.0 / NIST Level 5) unified BRAM hardware core (KeyGen, Sign with hardware rejection loop, Verify, parallel zeroize) featuring a 2-DSP 4-stage Solinas multiplier, 0-DSP `Decompose`, 64-bit lane Keccak, Pure+Internal modes, production TRNG/channel-isolated wrapper, **AXI4-Lite/AXI4-Stream SoC wrapper**, plus Basys 3 115,200-baud USB-UART board bitstream & PC demo client. | Published — Core + AXI + UART XSim (10/10), ACVP, OpenSSL 3.5+ & Basys 3 100 MHz Bitstream Verified (11,839 LUTs full board, WNS `+0.418 ns`, 2 DSPs) |
+| [PolyCrypto — ML-KEM-1024 Hardware Core](./PolyCrypto) | Post-quantum NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 security level) unified BRAM hardware engine (KeyGen, Encaps, Decaps) with 4-stage Barrett pipeline, 64-bit lane Keccak, parallel leaf zeroization, public/secret channel separation, and **AXI4-Lite/AXI4-Stream SoC wrapper**. | Published — Core + AXI XSim (11/11) & Basys 3 Post-Route Verified (10,942 LUTs @ 100 MHz) |
 | [PQC Hybrid CNSA 2.0 (`ML-KEM-1024 + AES-256-GCM`)](./PQC_Hybrid_CNSA2) | End-to-end post-quantum hybrid CNSA 2.0 hardware system coupling `PolyCrypto` (`mlkem_secure_wrapper`) directly to `AES-256-GCM` over an isolated internal 256-bit secret key channel, plus Basys 3 115,200-baud USB-UART board wrapper & PC Python demo client. | Published — Core + UART XSim (14/14) & Basys 3 100 MHz Bitstream Verified (14,220 LUTs full board) |
 | [AES-256-GCM Authenticated Encryption Core](./AES-256-GCM) | Compact iterative NIST FIPS 197 + SP 800-38D AES-256-GCM hardware engine (on-the-fly 14-round AES-256, Radix-16 GHASH, 128-bit AXI-Stream, constant-time tag verify, zeroize, and standalone + direct ML-KEM secret-key loader). | Published — OpenSSL 3.5.4, XSim & Basys 3 Post-Route Verified (2,476 LUTs @ 100 MHz) |
 | [AES-128 Pipelined Hardware Accelerator](./AES-128-Pipelined-Hardware-Accelerator) | Fully pipelined AES-128 encryption IP featuring a 20-stage datapath, AXI-Stream-style interface, pipelined key expansion, and FIFO-based flow control. | Published — XSim (4/4) & Kintex-7 OOC Post-Route Verified |
@@ -39,13 +39,36 @@ Every core is designed in synthesizable Verilog/SystemVerilog with cycle-accurat
 
 | Core / System | Target FPGA | Slice LUTs | Slice FFs | BRAM Tiles | DSP48E1 | Est. Fmax / Clock | Verification |
 |---|---|---:|---:|---:|---:|---|---|
-| [ML-DSA-87 (FIPS 204 Wrapper)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11,611** (55.82%) | **3,346** (8.04%) | **16.5** | **2** | 100 MHz closed (`WNS +0.045 ns`, 0.292 W) | XSim 9/9 · ACVP · OpenSSL 3.5+ · C Exhaustive |
-| [ML-DSA-87 (Board+UART Bitstream)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11,867** (57.05%) | **3,551** (8.54%) | **16.5** | **2** | 100 MHz closed (`WNS +0.033 ns`, 0.327 W) | UART XSim 9/9 · Bitstream 0 DRC |
-| [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **10,942** (52.61%) | **2,487** (5.98%) | **5.0** | **9** | 100 MHz closed (~103.5 MHz, 0.264 W) | XSim 10/10 · OpenSSL 3.5.4 · ACVP |
+| [ML-DSA-87 (FIPS 204 Wrapper)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11,597** (55.75%) | **3,412** (8.20%) | **16.5** | **2** | 100 MHz closed (`WNS +0.106 ns`, 0.290 W) | XSim/Icarus 10/10 · ACVP · OpenSSL 3.5+ · C Exhaustive |
+| [ML-DSA-87 (Board+UART Bitstream)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11,839** (56.92%) | **3,613** (8.69%) | **16.5** | **2** | 100 MHz closed (`WNS +0.418 ns`, 0.322 W) | UART+AXI XSim/Icarus 10/10 · Bitstream 0 DRC |
+| [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **10,942** (52.61%) | **2,487** (5.98%) | **5.0** | **9** | 100 MHz closed (~103.5 MHz, 0.264 W) | XSim/Icarus 11/11 · OpenSSL 3.5.4 · ACVP |
 | [PQC Hybrid CNSA 2.0 (Board+UART)](./PQC_Hybrid_CNSA2) | Basys 3 (`xc7a35t`) | **14,220** (68.37%) | **6,563** (15.78%) | **9.5** | **9** | 100 MHz closed (`WNS +0.087 ns`, 0.295 W) | Core + UART XSim 14/14 · Bitstream 0 DRC |
 | [AES-256-GCM](./AES-256-GCM) | Basys 3 (`xc7a35t`) | **2,476** (11.90%) | **3,046** (7.32%) | **4.5** | **0** | 100 MHz closed (~112.2 MHz) | XSim · OpenSSL 3.5.4 · NIST KAT |
-| [ChaCha20-Poly1305 (Full Sys)](./ChaCha20_Poly1305) | Basys 3 (`xc7a35t`) | **6,646** (31.95%) | **5,295** (12.73%) | **0.0** | **16** | 75 MHz closed (Core ~84.5 MHz) | XSim 11/11 · Golden Model 6/6 |
+| [ChaCha20-Poly1305 (Full Sys)](./ChaCha20_Poly1305) | Basys 3 (`xc7a35t`) | **6,646** (31.95%) | **5,295** (12.73%) | **0.0** | **16** | 75 MHz closed (Core ~84.5 MHz) | XSim/Icarus 11/11 · Golden Model 6/6 |
 | [AES-128 Pipelined](./AES-128-Pipelined-Hardware-Accelerator) | Kintex-7 (`xc7k70t`) | **2,493** (6.08%) | **4,272** (5.21%) | **52.0** | **0** | 100 MHz closed (~183.2 MHz) | XSim 4/4 · 12.8 Gbit/s peak |
+
+### Literature Comparison on AMD/Xilinx Artix-7 FPGAs
+
+Published academic benchmarks below target larger `Artix-7` parts (`XC7A100T` / `XC7A200T`) and optimize primarily for minimum latency using higher LUT, BRAM, and DSP budgets. The cores in this repository target the entry-level **Basys 3 (`XC7A35T`, 20,800 LUTs)** with full NIST FIPS 203/204 compliance, isolated public/secret channels, automatic parallel zeroization, and AXI4-Lite/AXI4-Stream SoC wrappers.
+
+#### ML-KEM-1024 / Kyber-1024 (Artix-7)
+
+| Design | Device | LUTs | FFs | BRAM | DSP | Freq (MHz) | Latency (KG / Enc / Dec) | Notes |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| **This Work (`PolyCrypto`, FIPS 203)** | Artix-7 `xc7a35t` | **10,942** | **2,487** | **5.0** | **9** | **100.0** *(~103.5)* | `1.40 / 1.67 / 2.29 ms` | Unified microcode + isolated `pub/sec` + zeroize + AXI4-Lite/Stream |
+| Xing & Li (*IACR TCHES 2021*) | Artix-7 | 7,412 | 4,644 | 3 | 2 | 161.0 | `58.3 / 70.3 / 86.4 µs` | Compact multi-level Kyber-512/768/1024 |
+| Dang, Mohajerani & Gaj (*IEEE TC 2023*) | Artix-7 | 11,884 | 10,380 | 15 | 8 | 210.0 | `40.6 / 55.5 / 218.3 µs` | High-speed Kyber-1024 accelerator |
+
+#### ML-DSA-87 / Dilithium-5 (Artix-7)
+
+| Design | Device | LUTs | FFs | BRAM | DSP | Freq (MHz) | Latency (KG / Sign / Ver) | Notes |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| **This Work (`ML_DSA_87`, FIPS 204)** | Artix-7 `xc7a35t` | **11,597** | **3,412** | **16.5** | **2** | **100.0** *(Board ~104.4)* | `2.11 / 3.71* / 2.26 ms` | **2.6×–4.6× fewer LUTs, 5×–15.5× fewer DSPs**; fits Basys 3 + zeroize + AXI/UART |
+| Zhao et al. (*IACR TCHES 2022*) | Artix-7 `xc7a200t` | 29,998 | 10,366 | 11 *(18Kb)* | 10 | 96.9 | `90 / 505 / 93 µs` | Segmented-pipeline MDC NTT (Dilithium-5) |
+| Land, Sasdrich & Güneysu (*CARDIS 2021*) | Artix-7 | 44,653 | 13,814 | 45 | 31 | 140.0 | `51.0 / 70.4 / 52.7 µs` | Parallel NTT core (Dilithium-5) |
+| Beckwith, Nguyen & Gaj (*ICFPT 2021*) | Artix-7 | 53,187 | 28,318 | 29 | 16 | — | Multi-level unified | High-performance unified Dilithium-2/3/5 |
+
+*\*ML-DSA-87 Sign latency shown is for 1 rejection iteration (including streaming I/O and 8,192-cycle auto-zeroize); each extra rejection iteration adds ~1.71 ms.*
 
 ### PQC Hybrid CNSA 2.0 System Architecture
 
@@ -83,6 +106,12 @@ flowchart LR
 ```bash
 git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
 cd Hardware-Cryptography
+
+# Run unified single-command verification across all 6 hardware cores (Vivado XSim or Icarus Verilog)
+python scripts/verify_all.py
+
+# Or target specific core(s) with strict OpenSSL 3.5+ oracle enforcement
+python scripts/verify_all.py --require-oracle --core ml-dsa-87 --core polycrypto
 ```
 
 Each core directory contains its own setup, simulation, ACVP/oracle verification, and Vivado synthesis/bitstream instructions in its `README.md`.
@@ -115,8 +144,8 @@ Her çekirdek sentezlenebilir Verilog/SystemVerilog ile tasarlanmış; döngü-d
 
 | Proje | Açıklama | Durum |
 |---|---|---|
-| [ML-DSA-87 — Kuantum-Sonrası Dijital İmza Çekirdeği](./ML_DSA_87) | Kuantum-sonrası NIST FIPS 204 ML-DSA-87 (CNSA 2.0 / NIST Seviye 5) birleşik BRAM donanım çekirdeği (KeyGen, donanım rejection döngülü Sign, Verify, paralel zeroize); 2-DSP 4 aşamalı Solinas çarpıcı, 0-DSP `Decompose`, 64-bit lane Keccak, Pure+Internal modlar, üretim TRNG/kanal-izole sarmalayıcısı + Basys 3 115.200 baud USB-UART kart bitstream'i ve PC demo istemcisi ile. | Yayında — Çekirdek + UART XSim (9/9), ACVP, OpenSSL 3.5+ ve Basys 3 100 MHz Bitstream Doğrulandı (11.867 LUT tam kart, 2 DSP) |
-| [PolyCrypto — ML-KEM-1024 Donanım Çekirdeği](./PolyCrypto) | Kuantum-sonrası NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 güvenlik seviyesi) birleşik BRAM donanım motoru (KeyGen, Encaps, Decaps); 4 aşamalı Barrett pipeline, 64-bit lane Keccak, paralel bellek silme ve açık/gizli kanal ayrımı ile. | Yayında — XSim (10/10) ve Basys 3 Post-Route Doğrulandı (10.942 LUT @ 100 MHz) |
+| [ML-DSA-87 — Kuantum-Sonrası Dijital İmza Çekirdeği](./ML_DSA_87) | Kuantum-sonrası NIST FIPS 204 ML-DSA-87 (CNSA 2.0 / NIST Seviye 5) birleşik BRAM donanım çekirdeği (KeyGen, donanım rejection döngülü Sign, Verify, paralel zeroize); 2-DSP 4 aşamalı Solinas çarpıcı, 0-DSP `Decompose`, 64-bit lane Keccak, Pure+Internal modlar, üretim TRNG/kanal-izole sarmalayıcısı, **AXI4-Lite/AXI4-Stream SoC sarmalayıcısı** + Basys 3 115.200 baud USB-UART kart bitstream'i ve PC demo istemcisi ile. | Yayında — Çekirdek + AXI + UART XSim (10/10), ACVP, OpenSSL 3.5+ ve Basys 3 100 MHz Bitstream Doğrulandı (11.839 LUT tam kart, WNS `+0,418 ns`, 2 DSP) |
+| [PolyCrypto — ML-KEM-1024 Donanım Çekirdeği](./PolyCrypto) | Kuantum-sonrası NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 güvenlik seviyesi) birleşik BRAM donanım motoru (KeyGen, Encaps, Decaps); 4 aşamalı Barrett pipeline, 64-bit lane Keccak, paralel bellek silme, açık/gizli kanal ayrımı ve **AXI4-Lite/AXI4-Stream SoC sarmalayıcısı** ile. | Yayında — Çekirdek + AXI XSim (11/11) ve Basys 3 Post-Route Doğrulandı (10.942 LUT @ 100 MHz) |
 | [PQC Hybrid CNSA 2.0 (`ML-KEM-1024 + AES-256-GCM`)](./PQC_Hybrid_CNSA2) | `PolyCrypto` (`mlkem_secure_wrapper`) ile `AES-256-GCM` çekirdeğini izole dahili 256-bit gizli anahtar kanalıyla birleştiren uçtan uca CNSA 2.0 donanım sistemi + Basys 3 115.200 baud USB-UART kart sarmalayıcısı ve PC Python demo istemcisi. | Yayında — Çekirdek + UART XSim (14/14) ve Basys 3 100 MHz Bitstream Doğrulandı (14.220 LUT tam kart) |
 | [AES-256-GCM Kimlik Doğrulamalı Şifreleme Çekirdeği](./AES-256-GCM) | Kompakt iteratif NIST FIPS 197 + SP 800-38D AES-256-GCM donanım motoru (on-the-fly 14 turlu AES-256, Radix-16 GHASH, 128-bit AXI-Stream, sabit-zamanlı Tag doğrulama, `zeroize` ve Standalone + doğrudan ML-KEM gizli anahtar yükleyici). | Yayında — OpenSSL 3.5.4, XSim ve Basys 3 Post-Route Doğrulandı (2.476 LUT @ 100 MHz) |
 | [AES-128 Pipelined Hardware Accelerator](./AES-128-Pipelined-Hardware-Accelerator) | 20 aşamalı veri yolu, AXI-Stream benzeri arayüz, pipelined anahtar genişletme ve FIFO tabanlı akış kontrolüne sahip AES-128 şifreleme IP'si. | Yayında — XSim (4/4) ve Kintex-7 OOC Post-Route Doğrulandı |
@@ -126,13 +155,36 @@ Her çekirdek sentezlenebilir Verilog/SystemVerilog ile tasarlanmış; döngü-d
 
 | Çekirdek / Sistem | Hedef FPGA | Slice LUT | Slice FF | BRAM | DSP48E1 | Saat / Tahmini Fmax | Doğrulama |
 |---|---|---:|---:|---:|---:|---|---|
-| [ML-DSA-87 (FIPS 204 Wrapper)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11.611** (%55,82) | **3.346** (%8,04) | **16,5** | **2** | 100 MHz kapalı (`WNS +0,045 ns`, 0,292 W) | XSim 9/9 · ACVP · OpenSSL 3.5+ · C Exhaustive |
-| [ML-DSA-87 (Kart+UART Bitstream)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11.867** (%57,05) | **3.551** (%8,54) | **16,5** | **2** | 100 MHz kapalı (`WNS +0,033 ns`, 0,327 W) | UART XSim 9/9 · Bitstream 0 DRC |
-| [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **10.942** (%52,61) | **2.487** (%5,98) | **5,0** | **9** | 100 MHz kapalı (~103,5 MHz, 0,264 W) | XSim 10/10 · OpenSSL 3.5.4 · ACVP |
+| [ML-DSA-87 (FIPS 204 Wrapper)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11.597** (%55,75) | **3.412** (%8,20) | **16,5** | **2** | 100 MHz kapalı (`WNS +0,106 ns`, 0,290 W) | XSim/Icarus 10/10 · ACVP · OpenSSL 3.5+ · C Exhaustive |
+| [ML-DSA-87 (Kart+UART Bitstream)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11.839** (%56,92) | **3.613** (%8,69) | **16,5** | **2** | 100 MHz kapalı (`WNS +0,418 ns`, 0,322 W) | UART+AXI XSim/Icarus 10/10 · Bitstream 0 DRC |
+| [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **10.942** (%52,61) | **2.487** (%5,98) | **5,0** | **9** | 100 MHz kapalı (~103,5 MHz, 0,264 W) | XSim/Icarus 11/11 · OpenSSL 3.5.4 · ACVP |
 | [PQC Hybrid CNSA 2.0 (Kart+UART)](./PQC_Hybrid_CNSA2) | Basys 3 (`xc7a35t`) | **14.220** (%68,37) | **6.563** (%15,78) | **9,5** | **9** | 100 MHz kapalı (`WNS +0,087 ns`, 0,295 W) | Çekirdek + UART XSim 14/14 · Bitstream 0 DRC |
 | [AES-256-GCM](./AES-256-GCM) | Basys 3 (`xc7a35t`) | **2.476** (%11,90) | **3.046** (%7,32) | **4,5** | **0** | 100 MHz kapalı (~112,2 MHz) | XSim · OpenSSL 3.5.4 · NIST KAT |
-| [ChaCha20-Poly1305 (Tam Sistem)](./ChaCha20_Poly1305) | Basys 3 (`xc7a35t`) | **6.646** (%31,95) | **5.295** (%12,73) | **0,0** | **16** | 75 MHz kapalı (Core ~84,5 MHz) | XSim 11/11 · Golden Model 6/6 |
+| [ChaCha20-Poly1305 (Tam Sistem)](./ChaCha20_Poly1305) | Basys 3 (`xc7a35t`) | **6.646** (%31,95) | **5.295** (%12,73) | **0,0** | **16** | 75 MHz kapalı (Core ~84,5 MHz) | XSim/Icarus 11/11 · Golden Model 6/6 |
 | [AES-128 Pipelined](./AES-128-Pipelined-Hardware-Accelerator) | Kintex-7 (`xc7k70t`) | **2.493** (%6,08) | **4.272** (%5,21) | **52,0** | **0** | 100 MHz kapalı (~183,2 MHz) | XSim 4/4 · 12,8 Gbit/s tepe |
+
+### AMD/Xilinx Artix-7 Literatür Karşılaştırması
+
+Aşağıdaki akademik çalışmalar çoğunlukla daha büyük `Artix-7` çiplerini (`XC7A100T` / `XC7A200T`) hedefler ve daha yüksek LUT/BRAM/DSP bütçesiyle en düşük gecikmeye odaklanır. Bu depodaki tasarımlar ise giriş seviyesi **Basys 3 (`XC7A35T`, 20.800 LUT)** üzerinde tam NIST FIPS 203/204 uyumluluğu, izole açık/gizli kanallar, otomatik paralel zeroize ve AXI4-Lite/AXI4-Stream SoC sarmalayıcılarını tek çipte toplamaya odaklanır.
+
+#### ML-KEM-1024 / Kyber-1024 (Artix-7)
+
+| Tasarım | FPGA | LUT | FF | BRAM | DSP | Frekans (MHz) | Gecikme (KG / Enc / Dec) | Not |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| **Bu Çalışma (`PolyCrypto`, FIPS 203)** | Artix-7 `xc7a35t` | **10.942** | **2.487** | **5,0** | **9** | **100,0** *(~103,5)* | `1,40 / 1,67 / 2,29 ms` | Birleşik mikro-kod + izole `pub/sec` + zeroize + AXI4-Lite/Stream |
+| Xing & Li (*IACR TCHES 2021*) | Artix-7 | 7.412 | 4.644 | 3 | 2 | 161,0 | `58,3 / 70,3 / 86,4 µs` | Kompakt çok-seviyeli Kyber-512/768/1024 |
+| Dang, Mohajerani & Gaj (*IEEE TC 2023*) | Artix-7 | 11.884 | 10.380 | 15 | 8 | 210,0 | `40,6 / 55,5 / 218,3 µs` | Yüksek hızlı Kyber-1024 hızlandırıcısı |
+
+#### ML-DSA-87 / Dilithium-5 (Artix-7)
+
+| Tasarım | FPGA | LUT | FF | BRAM | DSP | Frekans (MHz) | Gecikme (KG / Sign / Ver) | Not |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| **Bu Çalışma (`ML_DSA_87`, FIPS 204)** | Artix-7 `xc7a35t` | **11.597** | **3.412** | **16,5** | **2** | **100,0** *(Kart ~104,4)* | `2,11 / 3,71* / 2,26 ms` | **2,6×–4,6× daha az LUT, 5×–15,5× daha az DSP**; Basys 3'e sığar + zeroize + AXI/UART |
+| Zhao vd. (*IACR TCHES 2022*) | Artix-7 `xc7a200t` | 29.998 | 10.366 | 11 *(18Kb)* | 10 | 96,9 | `90 / 505 / 93 µs` | Bölümlü boru hatlı MDC NTT (Dilithium-5) |
+| Land, Sasdrich & Güneysu (*CARDIS 2021*) | Artix-7 | 44.653 | 13.814 | 45 | 31 | 140,0 | `51,0 / 70,4 / 52,7 µs` | Paralel NTT çekirdeği (Dilithium-5) |
+| Beckwith, Nguyen & Gaj (*ICFPT 2021*) | Artix-7 | 53.187 | 28.318 | 29 | 16 | — | Çok-seviyeli birleşik | Yüksek performanslı birleşik Dilithium-2/3/5 |
+
+*\*ML-DSA-87 Sign gecikmesi 1 rejection iterasyonu içindir (akış I/O ve 8.192 çevrim otomatik zeroize dahil); her ek rejection iterasyonu ~1,71 ms ekler.*
 
 ### PQC Hybrid CNSA 2.0 Sistem Mimarisi
 
@@ -170,6 +222,12 @@ flowchart LR
 ```bash
 git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
 cd Hardware-Cryptography
+
+# 6 donanım çekirdeğinin tamamını tek komutla doğrula (Vivado XSim veya Icarus Verilog)
+python scripts/verify_all.py
+
+# Belirli çekirdekleri canlı OpenSSL 3.5+ zorunluluğuyla çalıştır
+python scripts/verify_all.py --require-oracle --core ml-dsa-87 --core polycrypto
 ```
 
 Her çekirdek klasörünün kendi `README.md` dosyasında sıfırdan kurulum, simülasyon, ACVP/oracle doğrulaması ve Vivado sentez/bitstream adımları yer almaktadır.

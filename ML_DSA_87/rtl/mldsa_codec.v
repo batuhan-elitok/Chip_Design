@@ -72,6 +72,7 @@ module mldsa_codec (
     localparam [4:0] ST_HU_WR_POLY  = 5'd14;
     localparam [4:0] ST_HU_PAD_RD   = 5'd15;
     localparam [4:0] ST_HU_PAD_CHK  = 5'd16;
+    localparam [4:0] ST_HU_CAP_IDX  = 5'd17;
 
     reg [4:0]  state;
     reg [3:0]  mode_r;
@@ -88,6 +89,7 @@ module mldsa_codec (
     reg [7:0]  h_idx;
     reg [7:0]  h_end;
     reg [7:0]  prev_j;
+    reg [7:0]  hu_j_r;
     reg        h_first;
 
     // Bit-width and bias parameters per mode
@@ -213,12 +215,10 @@ module mldsa_codec (
             end
 
             ST_HU_WR_POLY: begin
-                if (h_first || (b_dout > prev_j)) begin
-                    p_en   = 1'b1;
-                    p_we   = 1'b1;
-                    p_addr = {cur_hslot, b_dout};
-                    p_din  = 24'd1;
-                end
+                p_en   = 1'b1;
+                p_we   = 1'b1;
+                p_addr = {cur_hslot, hu_j_r};
+                p_din  = 24'd1;
             end
 
             ST_HU_PAD_RD: begin
@@ -245,6 +245,7 @@ module mldsa_codec (
             h_idx    <= 8'd0;
             h_end    <= 8'd0;
             prev_j   <= 8'd0;
+            hu_j_r   <= 8'd0;
             h_first  <= 1'b0;
             done     <= 1'b0;
             hint_err <= 1'b0;
@@ -413,34 +414,39 @@ module mldsa_codec (
                 end
 
                 ST_HU_RD_IDX: begin
-                    state <= ST_HU_WR_POLY;
+                    state <= ST_HU_CAP_IDX;
                 end
 
-                ST_HU_WR_POLY: begin
+                ST_HU_CAP_IDX: begin
                     if (!h_first && (b_dout <= prev_j)) begin
                         hint_err <= 1'b1;
                         state    <= ST_IDLE;
                         done     <= 1'b1;
                     end else begin
-                        prev_j  <= b_dout;
-                        h_first <= 1'b0;
-                        if (h_idx + 8'd1 == h_end) begin
-                            h_idx <= h_end;
-                            if (hk == 3'd7) begin
-                                if (h_end == OMEGA) begin
-                                    state <= ST_IDLE;
-                                    done  <= 1'b1;
-                                end else begin
-                                    state <= ST_HU_PAD_RD;
-                                end
+                        hu_j_r <= b_dout;
+                        state  <= ST_HU_WR_POLY;
+                    end
+                end
+
+                ST_HU_WR_POLY: begin
+                    prev_j  <= hu_j_r;
+                    h_first <= 1'b0;
+                    if (h_idx + 8'd1 == h_end) begin
+                        h_idx <= h_end;
+                        if (hk == 3'd7) begin
+                            if (h_end == OMEGA) begin
+                                state <= ST_IDLE;
+                                done  <= 1'b1;
                             end else begin
-                                hk    <= hk + 3'd1;
-                                state <= ST_HU_RD_END;
+                                state <= ST_HU_PAD_RD;
                             end
                         end else begin
-                            h_idx <= h_idx + 8'd1;
-                            state <= ST_HU_RD_IDX;
+                            hk    <= hk + 3'd1;
+                            state <= ST_HU_RD_END;
                         end
+                    end else begin
+                        h_idx <= h_idx + 8'd1;
+                        state <= ST_HU_RD_IDX;
                     end
                 end
 

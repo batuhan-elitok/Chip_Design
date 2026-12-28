@@ -95,33 +95,35 @@ module mldsa_aux (
     wire [26:0] mul_p = {s1_a1p, 10'd0} + {10'd0, s1_a1p} + 27'd2097152;
     wire [26:0] mul_s = {s1_a1s, 10'd0} + {10'd0, s1_a1s} + 27'd2097152;
 
-    // Stage 3 (registered writeback): finalize r0, Power2Round, NormCheck, MakeHint, UseHint
-    // Note: latency from rd_v (phase==1) -> s1 (phase==0) -> s2 (phase==1) -> wb (phase==0 -> wait!)
-    // Let's check parity:
+    // Stage 3 (registered): intermediate Decompose r0, Power2Round, centered norm, MakeHint
+    // Stage 4 (registered -> wb): finalize |r0| >= bound norm check & UseHint without adding latency.
+    // Parity check:
     //   Cycle 0 (phase=0): BRAM read issued -> posedge 1: rd_v=1, pa_dout/pb_dout valid
     //   Cycle 1 (phase=1): s1 captured at posedge 2
     //   Cycle 2 (phase=0): s2 captured at posedge 3
-    //   Cycle 3 (phase=1): s3 (wb) captured at posedge 4 -> wb valid during Cycle 4 (phase=0)!
-    //   Add 1 more register (s3 -> wb) OR capture s3 at posedge 4 and write on Cycle 5 (phase=1)!
-    //   Let's keep s3 = compute final output (Cycle 3->posedge 4), wb = write reg (Cycle 4->posedge 5),
-    //   so wb_v is HIGH on phase == 1! Zero BRAM conflicts and ultra-short combinational paths!
+    //   Cycle 3 (phase=1): s3 captured at posedge 4 (splits 18-level s2->s3 path in half)
+    //   Cycle 4 (phase=0): wb captured at posedge 5 (phase==1 during Cycle 5 -> zero BRAM conflicts)
     reg        s3_v;
     reg [7:0]  s3_idx;
     reg [22:0] s3_da, s3_db;
-    reg        s3_nfail;
+    reg signed [24:0] s3_r0;
+    reg [22:0] s3_center_abs;
+    reg [3:0]  s3_r1p;
+    reg        s3_hbit;
     reg        s3_hinc;
 
     reg        wb_v;
     reg [7:0]  wb_idx;
     reg [22:0] wb_da, wb_db;
+    reg        wb_nfail;
+    reg        wb_hinc;
 
-    // Combinational Stage 2 -> Stage 3 logic
-    // 1. Decompose r0
+    // Combinational Stage 2 -> Stage 3 logic (balanced depth for >100 MHz Artix-7 closure)
+    // 1. Decompose r0 (signed centered in [-gamma2, gamma2])
     wire signed [24:0] s2_r0_raw = $signed({2'd0, s2_r})
                                  - $signed({2'd0, s2_r1p, 19'd0})
                                  + $signed({12'd0, s2_r1p, 9'd0});
     wire signed [24:0] s2_r0     = (s2_r0_raw > $signed({2'd0, Q_HALF})) ? (s2_r0_raw - $signed({2'd0, Q})) : s2_r0_raw;
-    wire [22:0]        s2_r0_abs = s2_r0[24] ? (23'd0 - s2_r0[22:0]) : s2_r0[22:0];
 
     // 2. Power2Round (d = 13)
     wire [23:0]        p2r_t     = {1'b0, s2_r} + 24'd4095;
@@ -132,11 +134,14 @@ module mldsa_aux (
     // 3. Centered infinity norm |center_q(s2_r)|
     wire [22:0]        center_abs = (s2_r > Q_HALF) ? (Q - s2_r) : s2_r;
 
-    // 4. MakeHint & UseHint
+    // 4. MakeHint
     wire               mh_bit     = (s2_r1p != s2_r1s);
-    wire [3:0]         uh_val     = (!s2_hbit)       ? s2_r1p :
-                                    (!s2_r0[24] && s2_r0 != 25'sd0) ? (s2_r1p + 4'd1) :
-                                                                      (s2_r1p - 4'd1);
+
+    // Combinational Stage 3 -> Stage 4 (wb) logic
+    wire [22:0]        s3_r0_abs  = s3_r0[24] ? (23'd0 - s3_r0[22:0]) : s3_r0[22:0];
+    wire [3:0]         uh_val     = (!s3_hbit) ? s3_r1p :
+                                    (!s3_r0[24] && s3_r0 != 25'sd0) ? (s3_r1p + 4'd1) :
+                                                                      (s3_r1p - 4'd1);
 
     assign busy = (state != ST_IDLE);
 
@@ -217,16 +222,21 @@ module mldsa_aux (
             s2_hbit    <= 1'b0;
             s2_r1p     <= 4'd0;
             s2_r1s     <= 4'd0;
-            s3_v       <= 1'b0;
-            s3_idx     <= 8'd0;
-            s3_da      <= 23'd0;
-            s3_db      <= 23'd0;
-            s3_nfail   <= 1'b0;
-            s3_hinc    <= 1'b0;
-            wb_v       <= 1'b0;
-            wb_idx     <= 8'd0;
-            wb_da      <= 23'd0;
-            wb_db      <= 23'd0;
+            s3_v          <= 1'b0;
+            s3_idx        <= 8'd0;
+            s3_da         <= 23'd0;
+            s3_db         <= 23'd0;
+            s3_r0         <= 25'sd0;
+            s3_center_abs <= 23'd0;
+            s3_r1p        <= 4'd0;
+            s3_hbit       <= 1'b0;
+            s3_hinc       <= 1'b0;
+            wb_v          <= 1'b0;
+            wb_idx        <= 8'd0;
+            wb_da         <= 23'd0;
+            wb_db         <= 23'd0;
+            wb_nfail      <= 1'b0;
+            wb_hinc       <= 1'b0;
         end else begin
             done   <= 1'b0;
             rd_v   <= 1'b0;
@@ -254,10 +264,13 @@ module mldsa_aux (
             end
 
             // Pipeline Stage 3
-            s3_nfail <= 1'b0;
-            s3_hinc  <= 1'b0;
+            s3_hinc <= 1'b0;
             if (s2_v) begin
-                s3_idx <= s2_idx;
+                s3_idx        <= s2_idx;
+                s3_r0         <= s2_r0;
+                s3_center_abs <= center_abs;
+                s3_r1p        <= s2_r1p;
+                s3_hbit       <= s2_hbit;
                 case (mode_r)
                     AUX_POWER2ROUND: begin
                         s3_da <= {13'd0, p2r_r1};
@@ -267,24 +280,10 @@ module mldsa_aux (
                         s3_da <= {19'd0, s2_r1p};
                         s3_db <= 23'd0;
                     end
-                    AUX_DECOMPOSE_R0_NORM: begin
-                        s3_da    <= 23'd0;
-                        s3_db    <= 23'd0;
-                        s3_nfail <= (s2_r0_abs >= bound_r);
-                    end
-                    AUX_NORM_CHECK: begin
-                        s3_da    <= 23'd0;
-                        s3_db    <= 23'd0;
-                        s3_nfail <= (center_abs >= bound_r);
-                    end
                     AUX_MAKE_HINT: begin
                         s3_da   <= {22'd0, mh_bit};
                         s3_db   <= 23'd0;
                         s3_hinc <= mh_bit;
-                    end
-                    AUX_USE_HINT: begin
-                        s3_da <= {19'd0, uh_val};
-                        s3_db <= 23'd0;
                     end
                     default: begin
                         s3_da <= 23'd0;
@@ -293,14 +292,25 @@ module mldsa_aux (
                 endcase
             end
 
-            // Stage 4 -> Writeback reg & sticky flags
+            // Stage 4 -> Writeback reg (completes |r0| >= bound & UseHint cleanly)
+            wb_nfail <= 1'b0;
+            wb_hinc  <= 1'b0;
             if (s3_v) begin
-                wb_idx <= s3_idx;
-                wb_da  <= s3_da;
-                wb_db  <= s3_db;
-                if (s3_nfail)
+                wb_idx  <= s3_idx;
+                wb_da   <= (mode_r == AUX_USE_HINT) ? {19'd0, uh_val} : s3_da;
+                wb_db   <= s3_db;
+                wb_hinc <= s3_hinc;
+                if (mode_r == AUX_DECOMPOSE_R0_NORM)
+                    wb_nfail <= (s3_r0_abs >= bound_r);
+                else if (mode_r == AUX_NORM_CHECK)
+                    wb_nfail <= (s3_center_abs >= bound_r);
+            end
+
+            // Sticky flag update aligned with wb_v (2 cycles before done)
+            if (wb_v) begin
+                if (wb_nfail)
                     norm_fail <= 1'b1;
-                if (s3_hinc)
+                if (wb_hinc)
                     hint_count <= hint_count + 11'd1;
             end
 

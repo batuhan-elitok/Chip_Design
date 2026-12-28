@@ -31,6 +31,7 @@ module mldsa87_uart_top #(
     input  wire        clk,
     input  wire        rst_n,
     input  wire        panic_zeroize,
+    input  wire        ext_rng_fault,
     input  wire        uart_rx,
     output wire        uart_tx,
     output wire [15:0] status_leds
@@ -116,7 +117,9 @@ module mldsa87_uart_top #(
         end
     end
 
-    // ML-DSA-87 Secure Wrapper (TEST_DETERMINISTIC = 1 for host/demo seed transport)
+    // ML-DSA-87 Secure Wrapper (Production mode: TEST_DETERMINISTIC = 0)
+    // Entropy bytes (32B xi for KeyGen, 32B rnd for Hedged Sign) are routed strictly
+    // into the dedicated rng_* port; host payload (sk/pk/sig/ctx/msg) uses in_*.
     reg        w_start;
     reg [1:0]  w_op;
     reg        w_pure, w_det;
@@ -125,6 +128,7 @@ module mldsa87_uart_top #(
     reg        w_zero_req;
 
     wire       w_busy, w_done, w_vok, w_zeroized, w_fault;
+    wire       w_rng_ready;
     wire       w_in_ready;
     wire       w_pub_valid, w_sec_valid;
     wire [7:0] w_pub_data, w_sec_data;
@@ -132,7 +136,10 @@ module mldsa87_uart_top #(
     wire [7:0] w_any_out_data  = w_sec_valid ? w_sec_data : w_pub_data;
     reg        w_out_ready;
 
-    mldsa87_secure_wrapper #(.TEST_DETERMINISTIC(1)) u_mldsa (
+    reg [3:0]  state;
+    wire       feed_active = (state == ST_FEED_CORE) && !fifo_empty;
+
+    mldsa87_secure_wrapper #(.TEST_DETERMINISTIC(0)) u_mldsa (
         .clk                (clk),
         .rst_n              (rst_n),
         .start              (w_start),
@@ -147,11 +154,11 @@ module mldsa87_uart_top #(
         .verify_ok          (w_vok),
         .zeroized           (w_zeroized),
         .fault_latched      (w_fault),
-        .rng_valid          (1'b0),
-        .rng_data           (8'd0),
-        .rng_ready          (),
-        .rng_fault          (1'b0),
-        .in_valid           ((state == ST_FEED_CORE) && !fifo_empty),
+        .rng_valid          (feed_active),
+        .rng_data           (fifo_head),
+        .rng_ready          (w_rng_ready),
+        .rng_fault          (ext_rng_fault),
+        .in_valid           (feed_active),
         .in_data            (fifo_head),
         .in_ready           (w_in_ready),
         .pub_out_valid      (w_pub_valid),
@@ -162,7 +169,6 @@ module mldsa87_uart_top #(
         .sec_out_ready      (w_out_ready && w_sec_valid)
     );
 
-    reg [3:0]  state;
     reg [7:0]  cmd_r;
     reg [7:0]  resp_status;
     reg [13:0] in_left;
@@ -182,7 +188,7 @@ module mldsa87_uart_top #(
             state == ST_HDR_MSGLO || state == ST_HDR_MSGHI) begin
             fifo_pop = !fifo_empty;
         end else if (state == ST_FEED_CORE) begin
-            fifo_pop = !fifo_empty && w_in_ready;
+            fifo_pop = !fifo_empty && (w_in_ready || w_rng_ready);
         end else if (state == ST_TX_STREAM) begin
             w_out_ready = w_any_out_valid && !tx_busy && !tx_start;
         end
@@ -306,7 +312,11 @@ module mldsa87_uart_top #(
                 end
 
                 ST_FEED_CORE: begin
-                    if (!fifo_empty && w_in_ready) begin
+                    if (w_fault) begin
+                        in_left  <= 14'd0;
+                        out_left <= 14'd0;
+                        state    <= ST_WAIT_RESP;
+                    end else if (!fifo_empty && (w_in_ready || w_rng_ready)) begin
                         if (in_left == 14'd1) begin
                             in_left <= 14'd0;
                             state   <= ST_WAIT_RESP;
@@ -317,7 +327,11 @@ module mldsa87_uart_top #(
                 end
 
                 ST_WAIT_RESP: begin
-                    if (cmd_r == CMD_KEYGEN || cmd_r == CMD_SIGN) begin
+                    if (w_done && w_fault) begin
+                        resp_status <= 8'hE1; // Entropy / wrapper fault latched + zeroized
+                        out_left    <= 14'd0;
+                        state       <= ST_TX_HDR0;
+                    end else if (cmd_r == CMD_KEYGEN || cmd_r == CMD_SIGN) begin
                         if (w_any_out_valid) begin
                             resp_status <= 8'h00;
                             state       <= ST_TX_HDR0;
