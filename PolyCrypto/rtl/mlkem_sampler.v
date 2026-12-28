@@ -14,14 +14,14 @@ module mlkem_sampler #(parameter integer RESET_SCRUB=0)(
  reg [1:0] pos;reg [7:0] lo,mid;
  reg [11:0] a,b;reg [7:0] index;
  reg [11:0] mem[0:255];
- function [11:0] noise;
-  input [3:0] nib;
-  reg [1:0] x,y;
-  begin
-   x={1'b0,nib[0]}+{1'b0,nib[1]};y={1'b0,nib[2]}+{1'b0,nib[3]};
-   noise=x>=y?({10'd0,x}-{10'd0,y}):(12'd3329+{10'd0,x}-{10'd0,y});
-  end
- endfunction
+ wire [1:0] cbd_x0 = {1'b0, in_data[0]} + {1'b0, in_data[1]};
+ wire [1:0] cbd_y0 = {1'b0, in_data[2]} + {1'b0, in_data[3]};
+ wire [11:0] cbd_a = (cbd_x0 >= cbd_y0) ? ({10'd0, cbd_x0} - {10'd0, cbd_y0})
+                                        : (12'd3329 + {10'd0, cbd_x0} - {10'd0, cbd_y0});
+ wire [1:0] cbd_x1 = {1'b0, in_data[4]} + {1'b0, in_data[5]};
+ wire [1:0] cbd_y1 = {1'b0, in_data[6]} + {1'b0, in_data[7]};
+ wire [11:0] cbd_b = (cbd_x1 >= cbd_y1) ? ({10'd0, cbd_x1} - {10'd0, cbd_y1})
+                                        : (12'd3329 + {10'd0, cbd_x1} - {10'd0, cbd_y1});
  wire take_a=(count<256)&&(a<3329);
  wire take_b=(count<256)&&(b<3329);
  wire [8:0] count_b=count+{8'd0,take_b};
@@ -37,7 +37,7 @@ module mlkem_sampler #(parameter integer RESET_SCRUB=0)(
     READ:if(in_valid)begin
      remaining<=remaining-1'b1;
      if(count==256)begin if(remaining==1)begin index<=0;state<=OUTPUT;end end
-     else if(mode)begin a<=noise(in_data[3:0]);b<=noise(in_data[7:4]);state<=FIRST;end
+     else if(mode)begin a<=cbd_a;b<=cbd_b;state<=FIRST;end
      else case(pos)
       0:begin lo<=in_data;pos<=1;end
       1:begin mid<=in_data;pos<=2;end

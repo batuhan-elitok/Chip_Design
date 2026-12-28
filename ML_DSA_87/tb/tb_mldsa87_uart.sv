@@ -30,11 +30,13 @@ module tb_mldsa87_uart;
     );
 
     reg [7:0] v_seed [0:31];
+    reg [7:0] v_hrnd [0:31];
     reg [7:0] v_pk   [0:PK_LEN-1];
     reg [7:0] v_sk   [0:SK_LEN-1];
     reg [7:0] v_mp   [0:MSG_P_LEN-1];
     reg [7:0] v_cp   [0:CTX_P_LEN-1];
     reg [7:0] v_sp   [0:SIG_LEN-1];
+    reg [7:0] v_sh   [0:SIG_LEN-1];
 
     integer i;
     reg [7:0] rx_b;
@@ -82,12 +84,14 @@ module tb_mldsa87_uart;
     endtask
 
     initial begin
-        $readmemh("tb/vectors/e2e_seed.hex",     v_seed);
-        $readmemh("tb/vectors/e2e_pk.hex",       v_pk);
-        $readmemh("tb/vectors/e2e_sk.hex",       v_sk);
-        $readmemh("tb/vectors/e2e_msg_pure.hex", v_mp);
-        $readmemh("tb/vectors/e2e_ctx_pure.hex", v_cp);
-        $readmemh("tb/vectors/e2e_sig_pure.hex", v_sp);
+        $readmemh("tb/vectors/e2e_seed.hex",       v_seed);
+        $readmemh("tb/vectors/e2e_hedged_rnd.hex", v_hrnd);
+        $readmemh("tb/vectors/e2e_pk.hex",         v_pk);
+        $readmemh("tb/vectors/e2e_sk.hex",         v_sk);
+        $readmemh("tb/vectors/e2e_msg_pure.hex",   v_mp);
+        $readmemh("tb/vectors/e2e_ctx_pure.hex",   v_cp);
+        $readmemh("tb/vectors/e2e_sig_pure.hex",   v_sp);
+        $readmemh("tb/vectors/e2e_sig_hedged.hex", v_sh);
 
         repeat (10) @(posedge clk);
         btnC = 1'b0;
@@ -100,7 +104,7 @@ module tb_mldsa87_uart;
         expect_byte(8'h01, "PING cmd");
         expect_byte(8'h00, "PING status");
         expect_byte(8'h87, "PING dev_id");
-        $display("  [1/5] UART PING    PASS (ID=0x87)");
+        $display("  [1/6] UART PING    PASS (ID=0x87)");
 
         // 2. KEYGEN -> pk(2592B) + sk(4896B) byte-exact
         uart_send(8'hA5);
@@ -126,9 +130,34 @@ module tb_mldsa87_uart;
         end
         // Wait for core auto-zeroize to finish before next command
         while (!led[1]) @(posedge clk);
-        $display("  [2/5] UART KEYGEN  PASS (2592B pk + 4896B sk byte-exact)");
+        $display("  [2/6] UART KEYGEN  PASS (TEST_DETERMINISTIC=0 rng_* -> 2592B pk + 4896B sk)");
 
-        // 3. SIGN (Pure+ctx, deterministic: flags = 8'h03)
+        // 3. SIGN (Pure+ctx, Hedged via rng_*: flags = 8'h01)
+        uart_send(8'hA5);
+        uart_send(8'h11);
+        uart_send(8'h01);            // pure=1, det=0 (hedged 32B rnd via rng_*)
+        uart_send(CTX_P_LEN[7:0]);
+        uart_send(MSG_P_LEN[7:0]);
+        uart_send(8'h00);
+        for (i = 0; i < 32; i = i + 1)        uart_send(v_hrnd[i]);
+        for (i = 0; i < SK_LEN; i = i + 1)    uart_send(v_sk[i]);
+        for (i = 0; i < CTX_P_LEN; i = i + 1) uart_send(v_cp[i]);
+        for (i = 0; i < MSG_P_LEN; i = i + 1) uart_send(v_mp[i]);
+
+        expect_byte(8'hA5, "HSIGN sync");
+        expect_byte(8'h11, "HSIGN cmd");
+        expect_byte(8'h00, "HSIGN status");
+        for (i = 0; i < SIG_LEN; i = i + 1) begin
+            uart_recv(rx_b);
+            if (rx_b !== v_sh[i]) begin
+                $display("FAIL UART Hedged Sign sig[%0d]: got=%02x exp=%02x", i, rx_b, v_sh[i]);
+                $fatal(1);
+            end
+        end
+        while (!led[1]) @(posedge clk);
+        $display("  [3/6] UART HSIGN   PASS (4627B hedged sig via rng_* byte-exact)");
+
+        // 4. SIGN (Pure+ctx, deterministic: flags = 8'h03, 0 RNG bytes)
         uart_send(8'hA5);
         uart_send(8'h11);
         uart_send(8'h03);            // pure=1, det=1
@@ -150,9 +179,9 @@ module tb_mldsa87_uart;
             end
         end
         while (!led[1]) @(posedge clk);
-        $display("  [3/5] UART SIGN    PASS (4627B sig byte-exact vs OpenSSL 3.5.4)");
+        $display("  [4/6] UART DSIGN   PASS (4627B deterministic sig byte-exact vs OpenSSL 3.5.4)");
 
-        // 4. VERIFY (valid -> 0x00, led[4]=1; tampered -> 0x01, led[5]=1)
+        // 5. VERIFY (valid -> 0x00, led[4]=1; tampered -> 0x01, led[5]=1)
         uart_send(8'hA5);
         uart_send(8'h12);
         uart_send(8'h01);            // pure=1
@@ -191,9 +220,9 @@ module tb_mldsa87_uart;
             $display("FAIL UART Verify tamper LEDs: led[4]=%0b led[5]=%0b", led[4], led[5]);
             $fatal(1);
         end
-        $display("  [4/5] UART VERIFY  PASS (valid->0x00/led[4], tamper->0x01/led[5])");
+        $display("  [5/6] UART VERIFY  PASS (valid->0x00/led[4], tamper->0x01/led[5])");
 
-        // 5. CMD_ZEROIZE + Hardware Panic Zeroize (btnU)
+        // 6. CMD_ZEROIZE + Hardware Panic Zeroize (btnU)
         uart_send(8'hA5);
         uart_send(8'h30);
         expect_byte(8'hA5, "ZER sync");
@@ -210,7 +239,7 @@ module tb_mldsa87_uart;
             $display("FAIL Panic zeroize status: led[3]=%0b led[6]=%0b", led[3], led[6]);
             $fatal(1);
         end
-        $display("  [5/5] UART ZEROIZE PASS (CMD_ZEROIZE + btnU Hardware Panic Zeroize)");
+        $display("  [6/6] UART ZEROIZE PASS (CMD_ZEROIZE + btnU Hardware Panic Zeroize)");
 
         $display("PASS tb_mldsa87_uart: Full Basys 3 USB-UART ML-DSA-87 bridge verified!");
         $finish;

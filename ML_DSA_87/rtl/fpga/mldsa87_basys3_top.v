@@ -49,6 +49,7 @@ module mldsa87_basys3_top #(
         .clk           (clk),
         .rst_n         (rst_n),
         .panic_zeroize (panic_zeroize),
+        .ext_rng_fault (1'b0),
         .uart_rx       (RsRx),
         .uart_tx       (RsTx),
         .status_leds   (led)

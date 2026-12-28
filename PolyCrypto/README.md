@@ -9,7 +9,7 @@
 
 ### Overview
 
-**PolyCrypto** is a synthesizable Verilog RTL hardware implementation of the NIST **FIPS 203 ML-KEM-1024** (CNSA 2.0 / AES-256 equivalent security) post-quantum Key Encapsulation Mechanism (KEM). It executes all three KEM operations (**KeyGen**, **Encaps**, **Decaps**) on a single shared datapath driven by a 392-instruction static microcode ROM and synchronous True Dual-Port Block RAMs, verified end-to-end against **OpenSSL 3.5.4**, **Vivado 2025.2 XSim** (10/10 testbenches), and **Basys 3 (`xc7a35tcpg236-1`)** post-route synthesis.
+**PolyCrypto** is a synthesizable Verilog RTL hardware implementation of the NIST **FIPS 203 ML-KEM-1024** (CNSA 2.0 / AES-256 equivalent security) post-quantum Key Encapsulation Mechanism (KEM). It executes all three KEM operations (**KeyGen**, **Encaps**, **Decaps**) on a single shared datapath driven by a 392-instruction static microcode ROM and synchronous True Dual-Port Block RAMs, verified end-to-end against **OpenSSL 3.5.4**, **Vivado 2025.2 XSim** (11/11 testbenches), and **Basys 3 (`xc7a35tcpg236-1`)** post-route synthesis.
 
 ### Key Architecture & Features
 
@@ -36,6 +36,8 @@ flowchart LR
 - **Security Wrapper (`rtl/mlkem_secure_wrapper.v`):**
   - Physically separates public outputs (`ek`, `ct` → `pub_out_*`) from secret outputs (`dk`, `ss` → `sec_out_*`, ready to feed an internal AES-256-GCM or ChaCha20-Poly1305 engine directly).
   - Dedicated production entropy port (`rng_valid/ready/data/fault` when `TEST_DETERMINISTIC=0`) and `LOAD_TIMEOUT` watchdog auto-abort/wipe on truncated frames.
+- **SoC Integration Wrapper (`rtl/mlkem_axi_wrapper.v`):**
+  - Standard **AXI4-Lite** control/status/IRQ/zeroize slave (`VERSION=0x02031024`) paired with three 8-bit **AXI4-Stream** channels (`s_axis_in`, public `m_axis_pub`, isolated secret `m_axis_sec`) and dedicated external `rng_*` port, verified with backpressure stalls in `tb/tb_mlkem_axi.sv`.
 
 ### Measured Results (Vivado 2025.2, Basys 3 `xc7a35tcpg236-1` Post-Route @ 100 MHz)
 
@@ -54,9 +56,9 @@ Full post-route report: [reports/fpga_basys3_mlkem1024_postroute.txt](reports/fp
 ### Repository Layout
 
 ```text
-rtl/       Synthesizable Verilog RTL (mlkem_secure_wrapper, mlkem_unified_core, dp_bram_sync, leaf engines)
+rtl/       Synthesizable Verilog RTL (mlkem_axi_wrapper, mlkem_secure_wrapper, mlkem_unified_core, dp_bram_sync, leaf engines)
 model/     Python FIPS 203 ML-KEM-1024 reference & cycle/schedule models
-tb/        10 SystemVerilog testbenches + OpenSSL 3.5+ golden vectors
+tb/        11 SystemVerilog testbenches + OpenSSL 3.5+ golden vectors
 tests/     C exhaustive arithmetic (83.5M checks), OpenSSL oracle, ACVP-style conformance & unit tests
 scripts/   ROM/vector generators, unified verification runner (run_checks.py), Vivado OOC synthesis Tcl
 reports/   Vivado Basys 3 post-route summary and regression logs
@@ -70,7 +72,7 @@ docs/      Architecture, interface specifications, roadmap, and audit notes
 - **OpenSSL 3.5+** (for live `ML-KEM-1024` differential verification)
 - **AMD Vivado / XSim** (or **Icarus Verilog** `iverilog`/`vvp`) for RTL simulation
 
-#### 1. Clone and Run Full Verification (C + Python + OpenSSL + All 10 RTL Testbenches)
+#### 1. Clone and Run Full Verification (C + Python + OpenSSL + All 11 RTL Testbenches)
 
 ```bash
 git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
@@ -99,7 +101,7 @@ vivado -mode batch -source scripts/synth_mlkem1024.tcl -tclargs xc7a35tcpg236-1 
 
 ### Genel Bakış
 
-**PolyCrypto**, NIST **FIPS 203 ML-KEM-1024** (CNSA 2.0 / AES-256 güvenlik seviyesi) kuantum-sonrası Anahtar Kapsülleme Mekanizması'nın (KEM) sentezlenebilir Verilog RTL donanım gerçeklemesidir. Üç KEM işleminin tamamını (**KeyGen**, **Encaps**, **Decaps**) 392 komutluk statik bir mikro-kod ROM'u ve senkron True Dual-Port Block RAM'ler üzerinde tek bir paylaşımlı veri yolunda çalıştırır. Tasarım **OpenSSL 3.5.4**, **Vivado 2025.2 XSim** (10/10 testbench) ve **Basys 3 (`xc7a35tcpg236-1`)** Post-Route sentez sonuçlarıyla uçtan uca doğrulanmıştır.
+**PolyCrypto**, NIST **FIPS 203 ML-KEM-1024** (CNSA 2.0 / AES-256 güvenlik seviyesi) kuantum-sonrası Anahtar Kapsülleme Mekanizması'nın (KEM) sentezlenebilir Verilog RTL donanım gerçeklemesidir. Üç KEM işleminin tamamını (**KeyGen**, **Encaps**, **Decaps**) 392 komutluk statik bir mikro-kod ROM'u ve senkron True Dual-Port Block RAM'ler üzerinde tek bir paylaşımlı veri yolunda çalıştırır. Tasarım **OpenSSL 3.5.4**, **Vivado 2025.2 XSim** (11/11 testbench) ve **Basys 3 (`xc7a35tcpg236-1`)** Post-Route sentez sonuçlarıyla uçtan uca doğrulanmıştır.
 
 ### Mimari ve Temel Özellikler
 
@@ -126,6 +128,8 @@ flowchart LR
 - **Güvenlik Sarmalayıcısı (`rtl/mlkem_secure_wrapper.v`):**
   - Açık çıktılar (`ek`, `ct` → `pub_out_*`) ile gizli çıktıları (`dk`, `ss` → `sec_out_*`) fiziksel olarak ayırır; `sec_out_*` hattı dahili **AES-256-GCM** veya **ChaCha20-Poly1305** motorlarına doğrudan bağlanmaya hazırdır.
   - Üretim modu entropi arayüzü (`TEST_DETERMINISTIC=0` iken `rng_valid/ready/data/fault`) ve eksik/kesik çerçeve kilitlenmesini önleyen `LOAD_TIMEOUT` watchdog otomatik silme mekanizması.
+- **SoC Entegrasyon Sarmalayıcısı (`rtl/mlkem_axi_wrapper.v`):**
+  - Standart **AXI4-Lite** kontrol/durum/IRQ/zeroize arayüzü (`VERSION=0x02031024`), üç adet 8-bit **AXI4-Stream** kanalı (`s_axis_in`, açık `m_axis_pub`, izole gizli `m_axis_sec`) ve ayrı donanım `rng_*` portu; `tb/tb_mlkem_axi.sv` ile `tready` geri basıncı altında doğrulanmıştır.
 
 ### Ölçülen Sonuçlar (Vivado 2025.2, Basys 3 `xc7a35tcpg236-1` Post-Route @ 100 MHz)
 
@@ -144,9 +148,9 @@ Tam Post-Route raporu: [reports/fpga_basys3_mlkem1024_postroute.txt](reports/fpg
 ### Klasör Yapısı
 
 ```text
-rtl/       Sentezlenebilir Verilog RTL (mlkem_secure_wrapper, mlkem_unified_core, dp_bram_sync, alt birimler)
+rtl/       Sentezlenebilir Verilog RTL (mlkem_axi_wrapper, mlkem_secure_wrapper, mlkem_unified_core, dp_bram_sync, alt birimler)
 model/     Python FIPS 203 ML-KEM-1024 referans ve döngü/zamanlama modelleri
-tb/        10 adet SystemVerilog testbench + OpenSSL 3.5+ altın vektörleri
+tb/        11 adet SystemVerilog testbench + OpenSSL 3.5+ altın vektörleri
 tests/     C kapsamlı aritmetik (83,5M karşılaştırma), OpenSSL oracle, ACVP uyumluluk ve birim testleri
 scripts/   ROM/vektör üreticileri, birleşik test koşucusu (run_checks.py), Vivado OOC sentez Tcl betiği
 reports/   Vivado Basys 3 Post-Route özeti ve regresyon günlükleri
@@ -160,7 +164,7 @@ docs/      Mimari, arayüz sözleşmeleri, yol haritası ve denetim notları
 - **OpenSSL 3.5+** (canlı `ML-KEM-1024` diferansiyel doğrulama için)
 - **AMD Vivado / XSim** (veya **Icarus Verilog** `iverilog`/`vvp`)
 
-#### 1. Projeyi İndir ve Tüm Testleri Çalıştır (C + Python + OpenSSL + 10 RTL Testbench)
+#### 1. Projeyi İndir ve Tüm Testleri Çalıştır (C + Python + OpenSSL + 11 RTL Testbench)
 
 ```bash
 git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git

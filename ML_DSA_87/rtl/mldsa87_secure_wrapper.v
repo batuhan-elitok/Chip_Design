@@ -80,7 +80,7 @@ module mldsa87_secure_wrapper #(
     wire fault_trigger = rng_fault && (need_rng_now || (start && (op == OP_KEYGEN || (op == OP_SIGN && !sign_deterministic)) && (TEST_DETERMINISTIC == 0)));
     wire core_abort    = zeroize_req || fault_trigger || (core_busy && fault_latched && !core_zeroized);
 
-    wire core_start    = start && !zeroize_req && !fault_trigger && !fault_latched;
+    wire core_start    = start && !zeroize_req && !fault_trigger && (!fault_latched || (op == OP_ZEROIZE));
 
     wire core_in_valid = need_rng_now  ? (rng_valid && !rng_fault) :
                          need_zero_now ? 1'b1 :
