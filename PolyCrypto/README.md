@@ -13,6 +13,16 @@
 
 ### Key Architecture & Features
 
+```mermaid
+flowchart LR
+    IN["in_* (ek / dk / ct)\n+ RNG (d||z, m)"] --> WRAP["mlkem_secure_wrapper\n(Watchdog + Channel Split)"]
+    WRAP --> CORE["mlkem_unified_core\n(392-instr ROM + Registered FSM)"]
+    CORE <--> BRAM["Synchronous TDP BRAMs\nbytes_ram (8KB) + polys_ram (2048x24b)"]
+    CORE <--> ENG["5 Shared Leaf Engines\nKeccak (64b lane) · Sampler\nNTT · K=4 Dot (4-stg Barrett) · Codec"]
+    WRAP -- "pub_out_* (ek, ct)" --> PUB["Public Bus"]
+    WRAP == "sec_out_* (dk, ss)" ==> SEC["Isolated Secret Channel"]
+```
+
 - **Standard:** NIST FIPS 203 **ML-KEM-1024** ($n=256$, $q=3329$, $k=4$, $\eta_1=\eta_2=2$, $d_u=11$, $d_v=5$; `ek=1568 B`, `dk=3168 B`, `ct=1568 B`, `ss=32 B`).
 - **Unified Microcoded Controller (`rtl/mlkem_unified_core.v` + `rtl/mlkem_unified_rom.v`):**
   - One shared physical instance of **Keccak-f[1600]** (`SHA3-256`, `SHA3-512`, `SHAKE128`, `SHAKE256`), **Sampler** (`SampleNTT` + `CBD2`), **NTT/INTT**, **K=4 NTT Dot-Product**, and **Codec** (`Compress/Decompress`, `Encode/Decode`).
@@ -92,6 +102,16 @@ vivado -mode batch -source scripts/synth_mlkem1024.tcl -tclargs xc7a35tcpg236-1 
 **PolyCrypto**, NIST **FIPS 203 ML-KEM-1024** (CNSA 2.0 / AES-256 güvenlik seviyesi) kuantum-sonrası Anahtar Kapsülleme Mekanizması'nın (KEM) sentezlenebilir Verilog RTL donanım gerçeklemesidir. Üç KEM işleminin tamamını (**KeyGen**, **Encaps**, **Decaps**) 392 komutluk statik bir mikro-kod ROM'u ve senkron True Dual-Port Block RAM'ler üzerinde tek bir paylaşımlı veri yolunda çalıştırır. Tasarım **OpenSSL 3.5.4**, **Vivado 2025.2 XSim** (10/10 testbench) ve **Basys 3 (`xc7a35tcpg236-1`)** Post-Route sentez sonuçlarıyla uçtan uca doğrulanmıştır.
 
 ### Mimari ve Temel Özellikler
+
+```mermaid
+flowchart LR
+    IN["in_* (ek / dk / ct)\n+ RNG (d||z, m)"] --> WRAP["mlkem_secure_wrapper\n(Watchdog + Kanal Ayrımı)"]
+    WRAP --> CORE["mlkem_unified_core\n(392 Komutlu ROM + Kayıtlı FSM)"]
+    CORE <--> BRAM["Senkron TDP BRAM Bankaları\nbytes_ram (8KB) + polys_ram (2048x24b)"]
+    CORE <--> ENG["5 Paylaşımlı Alt Motor\nKeccak (64b lane) · Sampler\nNTT · K=4 Dot (4-aşama Barrett) · Codec"]
+    WRAP -- "pub_out_* (ek, ct)" --> PUB["Açık Veri Yolu"]
+    WRAP == "sec_out_* (dk, ss)" ==> SEC["İzole Gizli Kanal"]
+```
 
 - **Standart:** NIST FIPS 203 **ML-KEM-1024** ($n=256$, $q=3329$, $k=4$, $\eta_1=\eta_2=2$, $d_u=11$, $d_v=5$; `ek=1568 B`, `dk=3168 B`, `ct=1568 B`, `ss=32 B`).
 - **Birleşik Mikro-Kodlu Kontrolcü (`rtl/mlkem_unified_core.v` + `rtl/mlkem_unified_rom.v`):**

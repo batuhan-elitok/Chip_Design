@@ -15,7 +15,7 @@
 
 ```mermaid
 flowchart LR
-    EXT_IN["Public/Cmd In (ek / dk||ct)\n+ Production RNG (d||z, m)"] --> KEM["PolyCrypto\nmlkem_secure_wrapper\n(ML-KEM-1024, untouched)"]
+    EXT_IN["Public/Cmd In (ek / dk||ct)\n+ Production RNG (d||z, m)"] --> KEM["PolyCrypto\nmlkem_secure_wrapper\n(ML-KEM-1024, 100 MHz)"]
     KEM -- "pub_out_* (ek / ct)" --> PUB["External Public Port"]
     KEM -- "sec_out_* (op=0: dk 3168B)" --> DK["External dk Port\n(gated 0 on Encaps/Decaps)"]
     KEM -. "sec_out_* (op=1,2: ss 32B)\nSTRICTLY INTERNAL — NO EXT PINS" .-> GCM["AES-256-GCM\naes256_gcm_top\n(key_stream_loader)"]
@@ -97,6 +97,18 @@ vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg23
 **PQC_Hybrid_CNSA2**, doğrulanmış **PolyCrypto** (`ML-KEM-1024`) kuantum-sonrası anahtar kapsülleme çekirdeği ile kompakt **AES-256-GCM** kimlik doğrulamalı şifreleme çekirdeğini tek bir **CNSA 2.0** donanım sisteminde (`rtl/pqc_cnsa2_hybrid_top.v`) birleştirir. Birleşik sistem tek bir **Basys 3 (`xc7a35tcpg236-1`)** FPGA üzerine **13.316 / 20.800 LUT (%64,02)**, **5.555 FF (0 latch)**, **9,5 BRAM** ve **9 DSP** ile rahatça sığar ve **AMD Vivado 2025.2** Post-Route doğrulamasında tek ortak **100,0 MHz** saat domain'inde (`WNS = +0,266 ns`, ~102,7 MHz Fmax) sıfır ihlalle kapanır.
 
 ### Mimari ve Donanım Gizlilik İzolasyonu
+
+```mermaid
+flowchart LR
+    EXT_IN["Açık/Komut Girişi (ek / dk||ct)\n+ Üretim RNG (d||z, m)"] --> KEM["PolyCrypto\nmlkem_secure_wrapper\n(ML-KEM-1024, 100 MHz)"]
+    KEM -- "pub_out_* (ek / ct)" --> PUB["Harici Açık Çıkış Portu"]
+    KEM -- "sec_out_* (op=0: dk 3168B)" --> DK["Harici dk Portu\n(Encaps/Decaps'ta 0 kilitli)"]
+    KEM -. "sec_out_* (op=1,2: ss 32B)\nTAMAMEN DAHİLİ — DIŞ PİN YOK" .-> GCM["AES-256-GCM\naes256_gcm_top\n(key_stream_loader)"]
+    AXIS_IN["128-bit AXI-Stream Giriş\n(AAD / Düz Metin / Şifreli Metin)"] --> GCM
+    GCM --> AXIS_OUT["128-bit AXI-Stream Çıkış\n(CT / PT + Tag + auth_ok/fail)"]
+    Z["sys_zeroize"] -. "Anahtar/GHASH/AES + KEM Sıfırlama" .-> KEM
+    Z -.-> GCM
+```
 
 - **Paylaşılan Sırrın (`ss`) Sıfır Dış Sızıntısı:**
   - **KeyGen (`op=0`):** `sec_out_*` hattı `dk` (3.168 B) verisini `dk_out_*` portuna yönlendirir; `AES-256-GCM` anahtar yükleyici kapalı kalır (`gcm_key_loaded = 0`).
