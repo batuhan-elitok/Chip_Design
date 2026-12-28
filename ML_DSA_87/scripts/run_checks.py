@@ -56,6 +56,8 @@ def main():
             if a.require_rtl:
                 raise SystemExit(2)
 
+        run([sys.executable, "scripts/gen_twiddle_rom.py", "--check"])
+        run([sys.executable, "scripts/gen_unit_vectors.py"])
         run([sys.executable, "tests/test_openssl_oracle.py", *(["--require-oracle"] if a.require_oracle else [])])
 
     tb_dir = P / "tb"
