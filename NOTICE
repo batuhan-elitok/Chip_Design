@@ -1,0 +1,30 @@
+Chip Design & Computer Architecture
+Copyright 2025-2026 Batuhan Elitok
+
+This product includes original hardware designs and verification suites developed
+by Batuhan Elitok (SUBU ASIC — Chip Design and Edge Artificial Intelligence Community),
+licensed under the Apache License, Version 2.0.
+
+========================================================================
+Third-Party Components and Notices
+========================================================================
+
+The following files under `ChaCha20_Poly1305/rtl/` incorporate or are derived
+from third-party open-source RTL components distributed under the BSD 2-Clause
+License. Original copyright notices and license headers are preserved in each file:
+
+1. ChaCha20 & Poly1305 Core RTL
+   - Files:
+       ChaCha20_Poly1305/rtl/chacha20/chacha_core.v
+       ChaCha20_Poly1305/rtl/chacha20/chacha_qr.v
+       ChaCha20_Poly1305/rtl/poly1305/poly1305_core.v
+   - Copyright (c) 2013, 2017 Secworks Sweden AB (Joachim Strombergson)
+   - License: BSD 2-Clause License
+
+2. Poly1305 Arithmetic & Finalization RTL
+   - Files:
+       ChaCha20_Poly1305/rtl/poly1305/poly1305_pblock.v
+       ChaCha20_Poly1305/rtl/poly1305/poly1305_mulacc.v
+       ChaCha20_Poly1305/rtl/poly1305/poly1305_final.v
+   - Copyright (c) 2017, 2020 Assured AB
+   - License: BSD 2-Clause License

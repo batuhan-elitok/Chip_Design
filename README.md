@@ -47,6 +47,19 @@ My primary interests include digital hardware design, computer architecture, har
 | [ChaCha20-Poly1305 (Full Sys)](./ChaCha20_Poly1305) | Basys 3 (`xc7a35t`) | **6,646** (31.95%) | **5,295** (12.73%) | **0.0** | **16** | 75 MHz closed (Core ~84.5 MHz) | XSim 11/11 · Golden Model 6/6 |
 | [AES-128 Pipelined](./AES-128-Pipelined-Hardware-Accelerator) | Kintex-7 (`xc7k70t`) | **2,493** (6.08%) | **4,272** (5.21%) | **52.0** | **0** | 100 MHz closed (~183.2 MHz) | XSim 4/4 · 12.8 Gbit/s peak |
 
+### PQC Hybrid CNSA 2.0 System Architecture
+
+```mermaid
+flowchart LR
+    RNG["External TRNG / DRBG<br/>(rng_valid/data/fault)"] --> MLKEM["PolyCrypto<br/>ML-KEM-1024 Wrapper<br/>(FIPS 203 · BRAM Core)"]
+    MLKEM -- "pub_out (ek / ct)" --> PUB["Public I/O Bus"]
+    MLKEM == "Isolated 256-bit Secret Key Channel<br/>(ss never leaves chip boundary)" ==> KLOAD["key_stream_loader<br/>(Internal 256-bit Key)"]
+    KLOAD --> AES["AES-256-GCM Core<br/>(14-Round AES-256 + Radix-16 GHASH)"]
+    PT["128-bit AXI-Stream<br/>AAD + Plaintext / Ciphertext"] <--> AES
+    Z["sys_zeroize / Watchdog"] -. "Parallel Wipe" .-> MLKEM
+    Z -. "Clear Key / H / GHASH / Tag" .-> AES
+```
+
 ### Engineering Focus
 
 - Power, Performance, and Area (PPA)
@@ -78,9 +91,9 @@ Each project folder contains its own setup, simulation, and synthesis instructio
 
 As a management team member of **SUBÜ ASIC**, I contribute to technical research, educational activities, community development, and engineering projects in chip design and edge artificial intelligence.
 
-### License
+### License & Security
 
-This repository is licensed under the [MIT License](./LICENSE).
+This repository is licensed under the [Apache License 2.0](./LICENSE) — see [NOTICE](./NOTICE) for third-party BSD 2-Clause RTL attributions under `ChaCha20_Poly1305/`. For cryptographic scope and vulnerability reporting, see [SECURITY.md](./SECURITY.md).
 
 ---
 
@@ -127,6 +140,19 @@ Başlıca çalışma alanlarım sayısal donanım tasarımı, bilgisayar mimaris
 | [ChaCha20-Poly1305 (Tam Sistem)](./ChaCha20_Poly1305) | Basys 3 (`xc7a35t`) | **6.646** (%31,95) | **5.295** (%12,73) | **0,0** | **16** | 75 MHz kapalı (Core ~84,5 MHz) | XSim 11/11 · Golden Model 6/6 |
 | [AES-128 Pipelined](./AES-128-Pipelined-Hardware-Accelerator) | Kintex-7 (`xc7k70t`) | **2.493** (%6,08) | **4.272** (%5,21) | **52,0** | **0** | 100 MHz kapalı (~183,2 MHz) | XSim 4/4 · 12,8 Gbit/s tepe |
 
+### PQC Hybrid CNSA 2.0 Sistem Mimarisi
+
+```mermaid
+flowchart LR
+    RNG["Harici TRNG / DRBG<br/>(rng_valid/data/fault)"] --> MLKEM["PolyCrypto<br/>ML-KEM-1024 Wrapper<br/>(FIPS 203 · BRAM Çekirdek)"]
+    MLKEM -- "pub_out (ek / ct)" --> PUB["Açık I/O Veri Yolu"]
+    MLKEM == "İzole 256-bit Gizli Anahtar Kanalı<br/>(ss dış bus'a hiç çıkmaz)" ==> KLOAD["key_stream_loader<br/>(Dahili 256-bit Anahtar)"]
+    KLOAD --> AES["AES-256-GCM Çekirdeği<br/>(14 Turlu AES-256 + Radix-16 GHASH)"]
+    PT["128-bit AXI-Stream<br/>AAD + Düz Metin / Şifreli Metin"] <--> AES
+    Z["sys_zeroize / Watchdog"] -. "Paralel Sıfırlama" .-> MLKEM
+    Z -. "Key / H / GHASH / Tag Silme" .-> AES
+```
+
 ### Mühendislik Odağı
 
 - Güç, Performans ve Alan (PPA) optimizasyonu
@@ -158,6 +184,6 @@ Her proje klasörünün kendi `README.md` dosyasında sıfırdan kurulum, simül
 
 **SUBÜ ASIC** yönetim ekibi üyesi olarak çip tasarımı ve uç yapay zeka alanlarında teknik araştırmalara, eğitim faaliyetlerine, topluluk gelişimine ve mühendislik projelerine katkı sağlıyorum.
 
-### Lisans
+### Lisans ve Güvenlik
 
-Bu depo [MIT Lisansı](./LICENSE) ile lisanslanmıştır.
+Bu depo [Apache Lisansı 2.0](./LICENSE) ile lisanslanmıştır; `ChaCha20_Poly1305/` altındaki üçüncü parti BSD 2-Clause RTL atıfları için [NOTICE](./NOTICE), güvenlik kapsamı ve bildirim politikası için [SECURITY.md](./SECURITY.md) dosyasına bakabilirsiniz.
