@@ -113,6 +113,7 @@ python scripts/demo_uart_client.py --port COM4 --mode demo
 | `tb/tb_unified.sv` | End-to-end KeyGen, Pure+ctx Sign (multi-iter rejection), Internal Sign, Verify & tamper checks vs. OpenSSL 3.5+ | **PASS** |
 | `tb/tb_secure_wrapper.sv` | Production wrapper (`TEST_DETERMINISTIC=0`): TRNG KeyGen, Hedged/Det Sign, pub/sec isolation, `rng_fault` → parallel zeroize → recovery | **PASS** |
 | `tb/tb_mldsa87_uart.sv` | Full Basys 3 USB-UART bridge (`TEST_DETERMINISTIC=0` `rng_*`, `PING`, `KEYGEN`, Hedged & Det `SIGN`, `VERIFY` valid+tamper, `ZEROIZE`, `btnU` panic zeroize) | **PASS** |
+| `formal/mldsa87_wrapper.sby` | SymbiYosys `mode prove` (Z3 k-induction): strict `pub/sec` channel isolation, fault lockout + zeroize-only recovery, `rng_fault` abort & AXI4-Lite non-interference | **PROVED** |
 | `tb/tb_mldsa87_axi.sv` | AXI4-Lite CSR/IRQ + AXI4-Stream (`s_axis_in`, `m_axis_pub`, `m_axis_sec`) backpressure stalls, KeyGen, Hedged Sign, Verify valid+tamper, `ZEROIZE_REQ` | **PASS** |
 
 ### Quick Start & Reproduction
@@ -239,6 +240,7 @@ python scripts/demo_uart_client.py --port COM4 --mode demo
 | `tb/tb_unified.sv` | Uçtan uca KeyGen, Pure+ctx Sign (çoklu rejection), Internal Sign, Verify & tamper testleri (OpenSSL 3.5+ byte-exact) | **PASS** |
 | `tb/tb_secure_wrapper.sv` | Üretim sarmalayıcısı (`TEST_DETERMINISTIC=0`): TRNG KeyGen, Hedged/Det Sign, pub/sec izolasyonu, `rng_fault` → paralel zeroize → kurtarma | **PASS** |
 | `tb/tb_mldsa87_uart.sv` | Tam Basys 3 USB-UART köprüsü (`TEST_DETERMINISTIC=0` `rng_*`, `PING`, `KEYGEN`, Hedged & Det `SIGN`, `VERIFY` geçerli+tamper, `ZEROIZE`, `btnU` panik zeroize) | **PASS** |
+| `formal/mldsa87_wrapper.sby` | SymbiYosys `mode prove` (Z3 k-tümevarım): `pub/sec` kanal izolasyonu, hata kilitleme + yalnız zeroize kurtarma, `rng_fault` kesme ve AXI4-Lite sızdırmazlık | **PROVED** |
 | `tb/tb_mldsa87_axi.sv` | AXI4-Lite CSR/IRQ + AXI4-Stream (`s_axis_in`, `m_axis_pub`, `m_axis_sec`) geri basınç, KeyGen, Hedged Sign, Verify geçerli+tamper, `ZEROIZE_REQ` | **PASS** |
 
 ### Hızlı Başlangıç ve Yeniden Üretim
