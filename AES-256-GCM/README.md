@@ -57,7 +57,6 @@ model/     Pure-Python FIPS 197 + SP 800-38D model & live OpenSSL 3.5+ libcrypto
 tb/        tb_aes256_core.sv, tb_aes256_gcm.sv + NIST/OpenSSL golden vectors
 scripts/   gen_vectors.py, run_checks.py, synth_aes256_gcm.tcl
 reports/   Basys 3 post-route utilization, timing, and power summary
-docs/      GitHub Actions CI template (ci_template.yml)
 ```
 
 ### Quick Start & Verification
@@ -80,7 +79,7 @@ python scripts/run_checks.py --require-rtl --require-oracle
 vivado -mode batch -source scripts/synth_aes256_gcm.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
 
-> A ready-to-use `ubuntu-latest` GitHub Actions CI template is provided at [docs/ci_template.yml](docs/ci_template.yml).
+> Automated CI verification runs on every push and Pull Request via [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 ---
 
@@ -123,7 +122,6 @@ model/     Saf Python FIPS 197 + SP 800-38D modeli ve canlı OpenSSL 3.5+ libcry
 tb/        tb_aes256_core.sv, tb_aes256_gcm.sv + NIST/OpenSSL altın vektörleri
 scripts/   gen_vectors.py, run_checks.py, synth_aes256_gcm.tcl
 reports/   Basys 3 post-route kaynak, timing ve güç özeti
-docs/      GitHub Actions CI şablonu (ci_template.yml)
 ```
 
 ### Kurulum ve Çalıştırma (Sıfırdan)
@@ -146,4 +144,4 @@ python scripts/run_checks.py --require-rtl --require-oracle
 vivado -mode batch -source scripts/synth_aes256_gcm.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
 
-> Hazır `ubuntu-latest` GitHub Actions CI şablonu [docs/ci_template.yml](docs/ci_template.yml) içinde yer alır. Uçtan uca `ML-KEM-1024 + AES-256-GCM` hibrit birleşimi için bkz. [PQC_Hybrid_CNSA2](../PQC_Hybrid_CNSA2).
+> Otomatik GitHub Actions CI doğrulaması her push ve Pull Request'te [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) üzerinden çalışır. Uçtan uca `ML-KEM-1024 + AES-256-GCM` hibrit birleşimi için bkz. [PQC_Hybrid_CNSA2](../PQC_Hybrid_CNSA2).

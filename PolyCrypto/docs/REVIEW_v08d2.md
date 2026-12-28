@@ -2,7 +2,7 @@
 
 > **Arşiv Notu:** Bu belge v0.8d2 aşamasındaki ara denetim kayıtlarını saklar. Burada açık bırakılan tüm kritik maddeler (senkron TDP BRAM dönüşümü, ML-KEM-1024 yükseltmesi, `mlkem_secure_wrapper` gizli/açık kanal ayrımı + RNG + watchdog, 10/10 Vivado 2025.2 XSim doğrulaması, Basys 3 Post-Route sentezi ve `PQC_Hybrid_CNSA2` AES-256-GCM entegrasyonu) tamamlanmıştır. Güncel sonuçlar için bkz. [README.md](../README.md) ve [TEKNIK_ANALIZ.md](TEKNIK_ANALIZ.md).
 
-Girdi: v0.8d ZIP ve kullanıcının paylaştığı [orijinal Antigravity raporu](ANTIGRAVITY_REVIEW_ORIGINAL.txt). Öncelik: doğruluğu korumak ve çalışan v1.0'a ulaşmak. Raporun ölçülmemiş FPGA kaynak/frekans tahminleri ölçüm olarak kabul edilmedi. Değişiklikler v0.8d'den türetilmiş ayrı bir adaydır.
+Girdi: v0.8d ZIP ve ilk Antigravity denetim raporu. Öncelik: doğruluğu korumak ve çalışan v1.0'a ulaşmak. Raporun ölçülmemiş FPGA kaynak/frekans tahminleri ölçüm olarak kabul edilmedi. Değişiklikler v0.8d'den türetilmiş ayrı bir adaydır.
 
 | Bulgu | Karar ve durum |
 |---|---|

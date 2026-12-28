@@ -63,7 +63,6 @@ rtl/       pqc_cnsa2_hybrid_top.v (connects ../PolyCrypto/rtl and ../AES-256-GCM
 tb/        tb_pqc_cnsa2_hybrid.sv + OpenSSL 3.5.4 golden vector (tb/vectors/hybrid_cnsa2.txt)
 scripts/   gen_hybrid_vectors.py, run_checks.py, synth_hybrid_basys3.tcl
 reports/   Basys 3 post-route hierarchical utilization, timing, and power summary
-docs/      GitHub Actions CI template (ci_template.yml)
 ```
 
 ### Quick Start & Verification
@@ -86,7 +85,7 @@ python scripts/run_checks.py --require-rtl
 vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
 
-> A ready-to-use `ubuntu-latest` GitHub Actions CI template is provided at [docs/ci_template.yml](docs/ci_template.yml).
+> Automated end-to-end CI verification runs on every push and Pull Request via [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 ---
 
@@ -136,7 +135,6 @@ rtl/       pqc_cnsa2_hybrid_top.v (../PolyCrypto/rtl ve ../AES-256-GCM/rtl'yi ba
 tb/        tb_pqc_cnsa2_hybrid.sv + OpenSSL 3.5.4 altın vektörü (tb/vectors/hybrid_cnsa2.txt)
 scripts/   gen_hybrid_vectors.py, run_checks.py, synth_hybrid_basys3.tcl
 reports/   Basys 3 post-route hiyerarşik kaynak, timing ve güç özeti
-docs/      GitHub Actions CI şablonu (ci_template.yml)
 ```
 
 ### Kurulum ve Çalıştırma (Sıfırdan)
@@ -159,4 +157,4 @@ python scripts/run_checks.py --require-rtl
 vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
 
-> Hazır `ubuntu-latest` GitHub Actions CI şablonu [docs/ci_template.yml](docs/ci_template.yml) dosyasında yer alır.
+> Uçtan uca otomatik GitHub Actions CI doğrulaması her push ve Pull Request'te [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) üzerinden çalışır.

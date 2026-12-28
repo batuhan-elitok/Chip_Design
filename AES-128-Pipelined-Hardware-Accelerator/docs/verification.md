@@ -32,5 +32,5 @@ See [results/model_checks.txt](../results/model_checks.txt) and [results/xsim_an
 ## Remaining scope before board deployment
 
 - Board-specific XDC (pin assignments, `IOSTANDARD`, `CFGBVS`/`CONFIG_VOLTAGE`, clocking/reset tree) is intentionally left to the target board integration project.
-- Note that the fully unrolled 10-round BRAM S-box architecture consumes 52 BRAM tiles (`2× RAMB36E1 + 100× RAMB18E1`), requiring an FPGA with ≥ 52 BRAM tiles (such as Kintex-7 `xc7k70t`); smaller Artix-7 boards like Basys 3 (50 BRAM tiles) should use the compact iterative [AES-256-GCM](../AES-256-GCM) core instead.
+- Note that the fully unrolled 10-round BRAM S-box architecture consumes 52 BRAM tiles (`2× RAMB36E1 + 100× RAMB18E1`), requiring an FPGA with ≥ 52 BRAM tiles (such as Kintex-7 `xc7k70t`); smaller Artix-7 boards like Basys 3 (50 BRAM tiles) should use the compact iterative [AES-256-GCM](../../AES-256-GCM) core instead.
 - Do not claim physical side-channel resistance without hardware TVLA/EM measurements.
