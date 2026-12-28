@@ -1,6 +1,6 @@
-# Chip Design & Computer Architecture
+# Hardware Cryptography (FPGA & ASIC)
 
-[![Chip Design Hardware CI](https://github.com/batuhan-elitok/Chip_Design/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhan-elitok/Chip_Design/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![Hardware Cryptography CI](https://github.com/batuhan-elitok/Hardware-Cryptography/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhan-elitok/Hardware-Cryptography/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 
 [🇬🇧 English](#english) · [🇹🇷 Türkçe](#turkce)
 
@@ -9,25 +9,22 @@
 <a id="english"></a>
 ## 🇬🇧 English
 
-### About Me
+### Overview
 
-I am a Computer Engineering student at Sakarya University of Applied Sciences (SUBÜ) and a management team member of the **SUBÜ ASIC — Chip Design and Edge Artificial Intelligence Community**.
+Open-source FPGA and ASIC **hardware cryptography** suite implementing CNSA 2.0 post-quantum algorithms (**NIST FIPS 203 ML-KEM-1024**, **NIST FIPS 204 ML-DSA-87**, and an isolated-key **PQC Hybrid CNSA 2.0** system) alongside authenticated and pipelined symmetric accelerators (**AES-256-GCM**, **AES-128 Pipelined**, **ChaCha20-Poly1305**).
 
-My primary interests include digital hardware design, computer architecture, hardware security, post-quantum cryptography, and AI accelerators. I focus on developing efficient, modular, and scalable hardware architectures through practical engineering projects and technical research.
+Every core is designed in synthesizable Verilog/SystemVerilog with cycle-accurate simulation, independent oracle verification (OpenSSL 3.5+ / NIST ACVP / KAT), and post-route FPGA timing closure on AMD Vivado.
 
-### Research & Development Areas
+### Cryptographic & Hardware Scope
 
-- FPGA & ASIC Design
-- Digital Logic & RTL Design
-- Computer and Processor Architectures
-- Hardware Security & Post-Quantum Cryptography (PQC)
-- Cryptographic Hardware Accelerators
-- Neural Processing Units (NPU)
-- Edge Artificial Intelligence
-- Hardware-Software Co-Design
-- Functional Verification & Timing Closure
+- Post-Quantum Key Encapsulation (**NIST FIPS 203 ML-KEM-1024**)
+- Post-Quantum Digital Signatures (**NIST FIPS 204 ML-DSA-87**)
+- CNSA 2.0 Hybrid Hardware Coupling (`ML-KEM-1024 + AES-256-GCM`)
+- Authenticated Encryption (**AES-256-GCM**, **ChaCha20-Poly1305**) & Pipelined **AES-128**
+- Hardware Security Primitives (isolated secret-key buses, parallel leaf zeroization, constant-time tag verification, watchdog fault handling)
+- End-to-End Verification (SystemVerilog testbenches, Vivado XSim, Icarus Verilog, Verilator, OpenSSL 3.5+, NIST ACVP)
 
-### Projects
+### Hardware Cores
 
 | Project | Description | Status |
 |---|---|---|
@@ -37,8 +34,6 @@ My primary interests include digital hardware design, computer architecture, har
 | [AES-256-GCM Authenticated Encryption Core](./AES-256-GCM) | Compact iterative NIST FIPS 197 + SP 800-38D AES-256-GCM hardware engine (on-the-fly 14-round AES-256, Radix-16 GHASH, 128-bit AXI-Stream, constant-time tag verify, zeroize, and standalone + direct ML-KEM secret-key loader). | Published — OpenSSL 3.5.4, XSim & Basys 3 Post-Route Verified (2,476 LUTs @ 100 MHz) |
 | [AES-128 Pipelined Hardware Accelerator](./AES-128-Pipelined-Hardware-Accelerator) | Fully pipelined AES-128 encryption IP featuring a 20-stage datapath, AXI-Stream-style interface, pipelined key expansion, and FIFO-based flow control. | Published — XSim (4/4) & Kintex-7 OOC Post-Route Verified |
 | [ChaCha20-Poly1305](./ChaCha20_Poly1305) | RFC 8439 FPGA authenticated encryption (AEAD) core with Basys 3 UART top-level wrapper, 11 Vivado testbenches, and Python golden model. | Published — XSim (11/11) & Basys 3 Full-System Verified (6,646 LUTs @ 75 MHz) |
-| NPU Architecture | Modular neural processing architecture for hardware-accelerated AI inference. | In Development |
-| Processor Architectures | Processor datapaths, control units, and instruction execution architectures. | Ongoing |
 
 ### Verified FPGA Post-Route PPA Summary (AMD Vivado 2025.2)
 
@@ -86,15 +81,11 @@ flowchart LR
 ### Getting Started
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography
 ```
 
-Each project folder contains its own setup, simulation, and synthesis instructions in its `README.md`.
-
-### SUBÜ ASIC
-
-As a management team member of **SUBÜ ASIC**, I contribute to technical research, educational activities, community development, and engineering projects in chip design and edge artificial intelligence.
+Each core directory contains its own setup, simulation, ACVP/oracle verification, and Vivado synthesis/bitstream instructions in its `README.md`.
 
 ### License & Security
 
@@ -105,25 +96,22 @@ This repository is licensed under the [Apache License 2.0](./LICENSE) — see [N
 <a id="turkce"></a>
 ## 🇹🇷 Türkçe
 
-### Hakkımda
+### Genel Bakış
 
-Sakarya Uygulamalı Bilimler Üniversitesi (SUBÜ) Bilgisayar Mühendisliği öğrencisi ve **SUBÜ ASIC — Çip Tasarımı ve Uç Yapay Zeka Topluluğu** yönetim ekibi üyesiyim.
+CNSA 2.0 kuantum-sonrası algoritmaları (**NIST FIPS 203 ML-KEM-1024**, **NIST FIPS 204 ML-DSA-87** ve dahili izole anahtar kanallı **PQC Hybrid CNSA 2.0**) ile kimlik doğrulamalı ve boru hatlı simetrik donanım hızlandırıcılarını (**AES-256-GCM**, **AES-128 Pipelined**, **ChaCha20-Poly1305**) bir araya getiren açık kaynak FPGA ve ASIC **donanım kriptografisi** deposu.
 
-Başlıca çalışma alanlarım sayısal donanım tasarımı, bilgisayar mimarisi, donanım güvenliği, kuantum-sonrası kriptografi ve yapay zeka hızlandırıcılarıdır. Uygulamalı mühendislik projeleri ve teknik araştırmalar aracılığıyla verimli, modüler ve ölçeklenebilir donanım mimarileri geliştirmeye odaklanıyorum.
+Her çekirdek sentezlenebilir Verilog/SystemVerilog ile tasarlanmış; döngü-duyarlı simülasyon, bağımsız referans doğrulaması (OpenSSL 3.5+ / NIST ACVP / KAT) ve AMD Vivado üzerinde sentez sonrası (post-route) FPGA zamanlama kapanışı ile doğrulanmıştır.
 
-### Araştırma ve Geliştirme Alanları
+### Kriptografi ve Donanım Güvenliği Kapsamı
 
-- FPGA ve ASIC Tasarımı
-- Sayısal Mantık ve RTL Tasarımı
-- Bilgisayar ve İşlemci Mimarileri
-- Donanım Güvenliği ve Kuantum-Sonrası Kriptografi (PQC)
-- Kriptografik Donanım Hızlandırıcıları
-- Sinir Ağı İşleme Birimleri (NPU)
-- Uç Yapay Zeka (Edge AI)
-- Donanım-Yazılım Ortak Tasarımı (Co-Design)
-- Fonksiyonel Doğrulama ve Zamanlama Kapanışı (Timing Closure)
+- Kuantum-Sonrası Anahtar Kapsülleme (**NIST FIPS 203 ML-KEM-1024**)
+- Kuantum-Sonrası Dijital İmza (**NIST FIPS 204 ML-DSA-87**)
+- CNSA 2.0 Hibrit Donanım Entegrasyonu (`ML-KEM-1024 + AES-256-GCM`)
+- Kimlik Doğrulamalı Şifreleme (**AES-256-GCM**, **ChaCha20-Poly1305**) ve Boru Hatlı **AES-128**
+- Donanım Güvenliği Mekanizmaları (izole gizli anahtar veri yolları, paralel alt-birim sıfırlama, sabit zamanlı etiket doğrulama, watchdog hata yönetimi)
+- Uçtan Uca Doğrulama (SystemVerilog testbench'leri, Vivado XSim, Icarus Verilog, Verilator, OpenSSL 3.5+, NIST ACVP)
 
-### Projeler
+### Donanım Çekirdekleri
 
 | Proje | Açıklama | Durum |
 |---|---|---|
@@ -133,8 +121,6 @@ Başlıca çalışma alanlarım sayısal donanım tasarımı, bilgisayar mimaris
 | [AES-256-GCM Kimlik Doğrulamalı Şifreleme Çekirdeği](./AES-256-GCM) | Kompakt iteratif NIST FIPS 197 + SP 800-38D AES-256-GCM donanım motoru (on-the-fly 14 turlu AES-256, Radix-16 GHASH, 128-bit AXI-Stream, sabit-zamanlı Tag doğrulama, `zeroize` ve Standalone + doğrudan ML-KEM gizli anahtar yükleyici). | Yayında — OpenSSL 3.5.4, XSim ve Basys 3 Post-Route Doğrulandı (2.476 LUT @ 100 MHz) |
 | [AES-128 Pipelined Hardware Accelerator](./AES-128-Pipelined-Hardware-Accelerator) | 20 aşamalı veri yolu, AXI-Stream benzeri arayüz, pipelined anahtar genişletme ve FIFO tabanlı akış kontrolüne sahip AES-128 şifreleme IP'si. | Yayında — XSim (4/4) ve Kintex-7 OOC Post-Route Doğrulandı |
 | [ChaCha20-Poly1305](./ChaCha20_Poly1305) | RFC 8439 FPGA kimlik doğrulamalı şifreleme (AEAD) çekirdeği; Basys 3 UART üst modülü, 11 Vivado testbench'i ve bağımsız Python referans modeli ile. | Yayında — XSim (11/11) ve Basys 3 Tam Sistem Doğrulandı (6.646 LUT @ 75 MHz) |
-| NPU Mimarisi | Donanım hızlandırmalı yapay zeka çıkarımı için modüler sinir ağı işleme mimarisi. | Geliştirme Aşamasında |
-| İşlemci Mimarileri | İşlemci veri yolları, kontrol birimleri ve komut yürütme mimarileri. | Devam Ediyor |
 
 ### Doğrulanmış FPGA Post-Route PPA Karşılaştırması (AMD Vivado 2025.2)
 
@@ -182,15 +168,11 @@ flowchart LR
 ### Başlangıç (Kurulum)
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography
 ```
 
-Her proje klasörünün kendi `README.md` dosyasında sıfırdan kurulum, simülasyon ve Vivado sentez adımları yer almaktadır.
-
-### SUBÜ ASIC
-
-**SUBÜ ASIC** yönetim ekibi üyesi olarak çip tasarımı ve uç yapay zeka alanlarında teknik araştırmalara, eğitim faaliyetlerine, topluluk gelişimine ve mühendislik projelerine katkı sağlıyorum.
+Her çekirdek klasörünün kendi `README.md` dosyasında sıfırdan kurulum, simülasyon, ACVP/oracle doğrulaması ve Vivado sentez/bitstream adımları yer almaktadır.
 
 ### Lisans ve Güvenlik
 
