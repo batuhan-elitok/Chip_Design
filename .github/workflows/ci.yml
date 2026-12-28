@@ -112,3 +112,28 @@ jobs:
           set -o pipefail
           python3 scripts/golden_model.py | tee golden.log
           grep -q "GOLDEN_MODEL: 6/6 PASS" golden.log
+
+  ml-dsa-87:
+    name: ML-DSA-87 (FIPS 204)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: debian:trixie
+    steps:
+      - name: Install toolchain (GCC, OpenSSL 3.5+, Icarus, Verilator)
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 gcc libc6-dev openssl iverilog verilator
+      - uses: actions/checkout@v4
+      - name: Verilator lint (mldsa87_secure_wrapper)
+        working-directory: ML_DSA_87
+        run: |
+          set -o pipefail
+          verilator --lint-only -Wall -Wno-fatal --top-module mldsa87_secure_wrapper rtl/*.v 2>&1 | tee lint.log
+      - name: Run C exhaustive 23-bit arithmetic, OpenSSL 3.5+ oracle & 8 RTL testbenches
+        working-directory: ML_DSA_87
+        run: |
+          set -o pipefail
+          python3 scripts/run_checks.py --require-oracle --require-rtl 2>&1 | tee regression.txt
+      - name: Check tracked files remain clean
+        working-directory: ML_DSA_87
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git diff --exit-code -- .

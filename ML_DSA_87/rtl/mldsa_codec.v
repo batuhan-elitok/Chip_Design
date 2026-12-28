@@ -55,24 +55,25 @@ module mldsa_codec (
     localparam [3:0] CODEC_PACK_HINT   = 4'd9;
     localparam [3:0] CODEC_UNPACK_HINT = 4'd10;
 
-    localparam [3:0] ST_IDLE        = 4'd0;
-    localparam [3:0] ST_PACK_EMIT   = 4'd1;
-    localparam [3:0] ST_PACK_LOAD   = 4'd2;
-    localparam [3:0] ST_UNPACK_LOOP = 4'd3;
-    localparam [3:0] ST_UNPACK_LOAD = 4'd4;
-    localparam [3:0] ST_HP_CLR      = 4'd5;
-    localparam [3:0] ST_HP_RD       = 4'd6;
-    localparam [3:0] ST_HP_CHK      = 4'd7;
-    localparam [3:0] ST_HP_OFF      = 4'd8;
-    localparam [3:0] ST_HU_CLR      = 4'd9;
-    localparam [3:0] ST_HU_RD_END   = 4'd10;
-    localparam [3:0] ST_HU_CHK_END  = 4'd11;
-    localparam [3:0] ST_HU_RD_IDX   = 4'd12;
-    localparam [3:0] ST_HU_WR_POLY  = 4'd13;
-    localparam [3:0] ST_HU_PAD_RD   = 4'd14;
-    localparam [3:0] ST_HU_PAD_CHK  = 4'd15;
+    localparam [4:0] ST_IDLE        = 5'd0;
+    localparam [4:0] ST_PACK_EMIT   = 5'd1;
+    localparam [4:0] ST_PACK_LOAD   = 5'd2;
+    localparam [4:0] ST_PACK_SHIFT  = 5'd3;
+    localparam [4:0] ST_UNPACK_LOOP = 5'd4;
+    localparam [4:0] ST_UNPACK_LOAD = 5'd5;
+    localparam [4:0] ST_HP_CLR      = 5'd6;
+    localparam [4:0] ST_HP_RD       = 5'd7;
+    localparam [4:0] ST_HP_CHK      = 5'd8;
+    localparam [4:0] ST_HP_OFF      = 5'd9;
+    localparam [4:0] ST_HU_CLR      = 5'd10;
+    localparam [4:0] ST_HU_RD_END   = 5'd11;
+    localparam [4:0] ST_HU_CHK_END  = 5'd12;
+    localparam [4:0] ST_HU_RD_IDX   = 5'd13;
+    localparam [4:0] ST_HU_WR_POLY  = 5'd14;
+    localparam [4:0] ST_HU_PAD_RD   = 5'd15;
+    localparam [4:0] ST_HU_PAD_CHK  = 5'd16;
 
-    reg [3:0]  state;
+    reg [4:0]  state;
     reg [3:0]  mode_r;
     reg [5:0]  slot_r;
     reg [13:0] base_r;
@@ -80,6 +81,7 @@ module mldsa_codec (
     reg [8:0]  idx;
     reg [31:0] bit_acc;
     reg [5:0]  bit_cnt;
+    reg [19:0] pack_val_r;
 
     // Hint state
     reg [2:0]  hk;
@@ -236,8 +238,9 @@ module mldsa_codec (
             base_r   <= 14'd0;
             b_ptr    <= 14'd0;
             idx      <= 9'd0;
-            bit_acc  <= 32'd0;
-            bit_cnt  <= 6'd0;
+            bit_acc    <= 32'd0;
+            bit_cnt    <= 6'd0;
+            pack_val_r <= 20'd0;
             hk       <= 3'd0;
             h_idx    <= 8'd0;
             h_end    <= 8'd0;
@@ -292,7 +295,12 @@ module mldsa_codec (
                 end
 
                 ST_PACK_LOAD: begin
-                    bit_acc <= bit_acc | ({12'd0, pack_val} << bit_cnt);
+                    pack_val_r <= pack_val;
+                    state      <= ST_PACK_SHIFT;
+                end
+
+                ST_PACK_SHIFT: begin
+                    bit_acc <= bit_acc | ({12'd0, pack_val_r} << bit_cnt);
                     bit_cnt <= bit_cnt + width_c;
                     idx     <= idx + 9'd1;
                     state   <= ST_PACK_EMIT;

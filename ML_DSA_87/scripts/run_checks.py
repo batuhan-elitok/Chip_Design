@@ -103,7 +103,14 @@ def main():
         for top, src in zip(tops, srcs):
             exe = B / (top + ".vvp")
             run(["iverilog", "-g2012", "-Wall", "-s", top, "-o", exe, *rtl_files, src])
-            run(["vvp", exe])
+            print("+", f"vvp {exe}", flush=True)
+            res = subprocess.run(["vvp", str(exe)], capture_output=True, text=True, check=True)
+            print(res.stdout, end="", flush=True)
+            if res.stderr:
+                print(res.stderr, end="", file=sys.stderr, flush=True)
+            if "FAIL" in res.stdout or f"PASS {top}:" not in res.stdout:
+                print(f"ICARUS FAILURE DETECTED in {top}", flush=True)
+                raise SystemExit(1)
 
     print("ALL REQUESTED ML-DSA-87 CHECKS PASSED.")
 

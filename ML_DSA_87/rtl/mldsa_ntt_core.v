@@ -154,9 +154,13 @@ module mldsa_ntt_core (
     reg [7:0]  mac_wb0_j, mac_wb1_j;
     reg [22:0] mac_wb0_val, mac_wb1_val;
 
-    // Simple-mode (ADD/SUB/SHIFT_D/NEG) 1-cycle read -> write tracking
+    // Simple-mode (ADD/SUB/SHIFT_D/NEG) 3-beat registered pipeline (Read -> Compute FF -> Write)
+    // Eliminates BRAM-to-BRAM combinational path for clean >100 MHz Artix-7 timing closure.
     reg        simp_rd_v;
     reg [7:0]  simp_rd_idx;
+    reg        simp_wb_v;
+    reg [7:0]  simp_wb_idx;
+    reg [22:0] simp_wb_val;
     wire [22:0] simp_neg = (pa_c == 23'd0) ? 23'd0 : (Q - pa_c);
     wire [22:0] simp_shd = {pa_c[9:0], 13'd0};
     wire [22:0] simp_res = (mode_r == MODE_ADD)     ? ab_add   :
@@ -258,7 +262,7 @@ module mldsa_ntt_core (
             end
 
             ST_SIMPLE_RUN: begin
-                if (phase == 1'b0) begin
+                if (beat3 == 2'd0) begin
                     if (issuing) begin
                         pa_en   = 1'b1;
                         pa_addr = {sa_r, elem_idx[7:0]};
@@ -267,12 +271,12 @@ module mldsa_ntt_core (
                             pb_addr = {sb_r, elem_idx[7:0]};
                         end
                     end
-                end else begin
-                    if (simp_rd_v) begin
+                end else if (beat3 == 2'd2) begin
+                    if (simp_wb_v) begin
                         pa_en   = 1'b1;
                         pa_we   = 1'b1;
-                        pa_addr = {dst_r, simp_rd_idx};
-                        pa_din  = {1'b0, simp_res};
+                        pa_addr = {dst_r, simp_wb_idx};
+                        pa_din  = {1'b0, simp_wb_val};
                     end
                 end
             end
@@ -320,6 +324,9 @@ module mldsa_ntt_core (
             mac_wb1_val  <= 23'd0;
             simp_rd_v    <= 1'b0;
             simp_rd_idx  <= 8'd0;
+            simp_wb_v    <= 1'b0;
+            simp_wb_idx  <= 8'd0;
+            simp_wb_val  <= 23'd0;
             for (k = 0; k < 4; k = k + 1) begin
                 sb_u[k]  <= 23'd0;
                 sb_j[k]  <= 8'd0;
@@ -339,6 +346,13 @@ module mldsa_ntt_core (
             mac_wb0_v    <= 1'b0;
             mac_wb1_v    <= 1'b0;
             simp_rd_v    <= 1'b0;
+            simp_wb_v    <= 1'b0;
+
+            if (simp_rd_v) begin
+                simp_wb_v   <= 1'b1;
+                simp_wb_idx <= simp_rd_idx;
+                simp_wb_val <= simp_res;
+            end
 
             // Shift sideband registers every cycle
             for (k = 3; k > 0; k = k - 1) begin
@@ -554,8 +568,8 @@ module mldsa_ntt_core (
                 end
 
                 ST_SIMPLE_RUN: begin
-                    phase <= ~phase;
-                    if (phase == 1'b0) begin
+                    beat3 <= (beat3 == 2'd2) ? 2'd0 : (beat3 + 2'd1);
+                    if (beat3 == 2'd0) begin
                         if (issuing) begin
                             simp_rd_v   <= 1'b1;
                             simp_rd_idx <= elem_idx[7:0];
@@ -563,7 +577,7 @@ module mldsa_ntt_core (
                                 issuing <= 1'b0;
                             else
                                 elem_idx <= elem_idx + 9'd1;
-                        end else begin
+                        end else if (!simp_rd_v && !simp_wb_v) begin
                             state <= ST_IDLE;
                             done  <= 1'b1;
                         end

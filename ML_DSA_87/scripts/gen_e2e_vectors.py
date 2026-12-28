@@ -65,10 +65,20 @@ def main():
     if ossl:
         with tempfile.TemporaryDirectory() as td:
             tdir = Path(td)
-            key_pem = tdir / "k.pem"
-            subprocess.run([ossl, "genpkey", "-algorithm", "ML-DSA-87", "-out", str(key_pem)], check=True)
-            txt = subprocess.check_output([ossl, "pkey", "-in", str(key_pem), "-text", "-noout"], text=True)
-            seed, sk, pk = parse_openssl_pkey_text(txt)
+            # Sample a live OpenSSL 3.5+ keypair with 2..6 rejection iterations on Pure Sign
+            # so both multi-iteration hardware rejection and fast CI simulation are guaranteed.
+            for attempt in range(12):
+                key_pem = tdir / f"k_{attempt}.pem"
+                subprocess.run([ossl, "genpkey", "-algorithm", "ML-DSA-87", "-out", str(key_pem)], check=True)
+                txt = subprocess.check_output([ossl, "pkey", "-in", str(key_pem), "-text", "-noout"], text=True)
+                seed, sk, pk = parse_openssl_pkey_text(txt)
+
+                m_prime_pure = b"\x00" + bytes([len(ctx_pure)]) + ctx_pure + msg_pure
+                py_sig_pure, it_pure = sign_internal_with_stats(sk, m_prime_pure, b"\x00" * 32)
+                py_sig_int, it_int = sign_internal_with_stats(sk, msg_int, b"\x00" * 32)
+                sig_hedged, it_hedged = sign_internal_with_stats(sk, m_prime_pure, hedged_rnd)
+                if 2 <= it_pure <= 6 and it_int <= 5 and it_hedged <= 5:
+                    break
 
             # Pure deterministic Sign with context via OpenSSL
             mp_f = tdir / "mp.bin"
@@ -97,12 +107,8 @@ def main():
         # Cross-verify against Python model
         py_pk, py_sk = keygen_internal(seed)
         assert py_pk == pk and py_sk == sk
-        m_prime_pure = b"\x00" + bytes([len(ctx_pure)]) + ctx_pure + msg_pure
-        py_sig_pure, it_pure = sign_internal_with_stats(sk, m_prime_pure, b"\x00" * 32)
         assert py_sig_pure == sig_pure
-        py_sig_int, it_int = sign_internal_with_stats(sk, msg_int, b"\x00" * 32)
         assert py_sig_int == sig_int
-        sig_hedged, it_hedged = sign_internal_with_stats(sk, m_prime_pure, hedged_rnd)
         assert verify(pk, msg_pure, sig_hedged, ctx=ctx_pure)
         src_note = f"OpenSSL ({ossl})"
     else:
