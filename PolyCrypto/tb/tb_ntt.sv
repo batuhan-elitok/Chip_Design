@@ -64,9 +64,9 @@ module tb_ntt;
                     if(out_ready)got=got+1;else stall=stall+1;
                 end
                 @(posedge clk);#2;cycles=cycles+1;
-                if(cycles>6000)$fatal(1,"timeout");
+                if(cycles>12000)$fatal(1,"timeout");
             end
-            if(got!=256 || error[0]!==0 || first!=(iv?3457:2689) || cycles!=(iv?3968:3200)+stall)
+            if(got!=256 || error[0]!==0 || first!=(iv?8065:6273) || cycles!=(iv?8576:6784)+stall)
                 $fatal(1,"block count/timing n=%0d got=%0d first=%0d cycles=%0d stall=%0d",n,got,first,cycles,stall);
             step(1,0,0,0,0,0);if(done[0]!==0)$fatal(1,"done pulse");
         end
@@ -79,7 +79,7 @@ module tb_ntt;
             if(phase==0)step(1,1,0,0,0,1);
             else begin
                 load_block(0);step(1,0,1,1,0,0);cycles=0;
-                while(impl[0].dut.state!=phase && cycles<4000)begin step(1,0,0,0,0,0);cycles=cycles+1;end
+                while(impl[0].dut.state!=phase && cycles<10000)begin step(1,0,0,0,0,0);cycles=cycles+1;end
                 if(impl[0].dut.state!=phase)$fatal(1,"phase timeout");
             end
             reset_core();
@@ -90,7 +90,7 @@ module tb_ntt;
         while(done[0]!==1) begin
             @(negedge clk);out_ready=1;
             if(ov[0]===1) begin if(oi[0]!==got[7:0] || od[0]!==((got%2==0)?12'd1:12'd0))$fatal(1,"reset recovery");got=got+1;end
-            @(posedge clk);#2;cycles=cycles+1;if(cycles>4000)$fatal(1,"recovery timeout");
+            @(posedge clk);#2;cycles=cycles+1;if(cycles>8000)$fatal(1,"recovery timeout");
         end
         if(got!=256)$fatal(1,"recovery length");
         $display("PASS RTL 48 blocks x 4 reducers, stalls, invalid input and reset recovery");$finish;

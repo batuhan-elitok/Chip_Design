@@ -71,7 +71,7 @@ proc read_xdc {args} {
  set ::seen 1
 }
 proc synth_design {args} {if {!$::seen} {error "missing pre-synth clock"}; incr ::count}
-foreach name {read_verilog report_utilization report_timing_summary opt_design place_design route_design report_power write_checkpoint close_project} {proc $name {args} {}}
+foreach name {read_verilog report_utilization report_timing_summary opt_design place_design phys_opt_design route_design report_power write_checkpoint close_project} {proc $name {args} {}}
 source $script
 if {$count<1} {error "no synthesis invocation"}
 puts "PASS $script: $count mock synth invocations"

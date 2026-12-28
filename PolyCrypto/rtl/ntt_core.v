@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
 `default_nettype none
-// Block-streaming 256-coefficient NTT/INTT backed by synchronous True Dual-Port BRAM.
+// Block-streaming 256-coefficient NTT/INTT backed by synchronous True Dual-Port BRAM
+// and a 4-stage pipelined Barrett modular multiplier (100+ MHz Artix-7 timing target).
 // Load -> start -> compute -> drain. Optional sequential RAM scrub after reset release.
 module ntt_core #(parameter integer IMPL=1, parameter integer RESET_SCRUB=0)(
     input  wire        clk,rst_n,
@@ -13,12 +14,13 @@ module ntt_core #(parameter integer IMPL=1, parameter integer RESET_SCRUB=0)(
     localparam [3:0] LOAD=0, RD=1, EX=2, WR=3, SCALE_RD=4, SCALE_EX=5,
                      SCALE_WR=6, OUT_RD=7, OUT_WAIT=8, SCRUB=9;
     reg [3:0]  state;
+    reg [2:0]  ex_step;
     reg [8:0]  loaded, span, base, j;
     reg [6:0]  k;
     reg [7:0]  idx;
     reg        inv, bad;
     reg [11:0] wr0, wr1;
-    wire [11:0] z, y0, y1;
+    wire [11:0] z, t, y0, y1;
     wire       scale=(state==SCALE_EX);
     wire [7:0] addr0=j[7:0];
     wire [7:0] addr1=j[7:0]+span[7:0];
@@ -34,8 +36,31 @@ module ntt_core #(parameter integer IMPL=1, parameter integer RESET_SCRUB=0)(
         .en_b(ram_en_b), .we_b(ram_we_b), .addr_b(ram_addr_b), .din_b(ram_din_b), .dout_b(v)
     );
 
+    function [11:0] madd;
+        input [11:0] a_in, b_in;
+        reg [12:0] s;
+        begin s={1'b0,a_in}+{1'b0,b_in}; madd=(s>=13'd3329) ? s-13'd3329 : s; end
+    endfunction
+    function [11:0] msub;
+        input [11:0] a_in, b_in;
+        begin msub=(a_in>=b_in) ? ({1'b0,a_in}-{1'b0,b_in}) : ({1'b0,a_in}+13'd3329-{1'b0,b_in}); end
+    endfunction
+
     twiddle_rom rom(1'b0, k, z);
-    butterfly #(.IMPL(IMPL)) bf(scale ? 1'b0 : inv, scale ? 12'd0 : u, v, scale ? 12'd3303 : z, y0, y1);
+
+    wire [11:0] mul_a = (scale) ? v : (inv ? msub(v, u) : v);
+    wire [11:0] mul_b = (scale) ? 12'd3303 : z;
+    wire        mul_feed = (state==EX || state==SCALE_EX) && (ex_step==3'd0);
+
+    residue_mul_pipe #(.IMPL(IMPL)) mult(
+        .clk(clk), .rst_n(rst_n),
+        .a(mul_feed ? mul_a : 12'd0),
+        .b(mul_feed ? mul_b : 12'd0),
+        .r(t)
+    );
+
+    assign y0 = scale ? t : (inv ? madd(u, v) : madd(u, t));
+    assign y1 = inv ? t : msub(u, t);
 
     assign load_ready  = (state==LOAD && loaded<9'd256);
     assign start_ready = (state==LOAD && loaded==9'd256);
@@ -81,7 +106,7 @@ module ntt_core #(parameter integer IMPL=1, parameter integer RESET_SCRUB=0)(
 
     always @(posedge clk) begin
         if (!rst_n) begin
-            state<=RESET_SCRUB ? SCRUB : LOAD; loaded<=0; span<=0; base<=0; j<=0; k<=0; idx<=0;
+            state<=RESET_SCRUB ? SCRUB : LOAD; ex_step<=0; loaded<=0; span<=0; base<=0; j<=0; k<=0; idx<=0;
             inv<=0; bad<=0; done<=0; error<=0; wr0<=0; wr1<=0;
         end else begin
             done<=0; error<=0;
@@ -99,12 +124,18 @@ module ntt_core #(parameter integer IMPL=1, parameter integer RESET_SCRUB=0)(
                         if (bad) begin loaded<=0; bad<=0; done<=1; error<=1; end
                         else begin
                             inv<=inverse; span<=inverse ? 9'd2 : 9'd128;
-                            k<=inverse ? 7'd127 : 7'd1; j<=0; base<=0; idx<=0; state<=RD;
+                            k<=inverse ? 7'd127 : 7'd1; j<=0; base<=0; idx<=0; ex_step<=0; state<=RD;
                         end
                     end
                 end
-                RD: state<=EX;
-                EX: begin wr0<=y0; wr1<=y1; state<=WR; end
+                RD: begin ex_step<=0; state<=EX; end
+                EX: begin
+                    if (ex_step==3'd4) begin
+                        wr0<=y0; wr1<=y1; ex_step<=0; state<=WR;
+                    end else begin
+                        ex_step<=ex_step+1'b1;
+                    end
+                end
                 WR: begin
                     if (j+9'd1<base+span) begin j<=j+1'b1; state<=RD; end
                     else begin
@@ -116,8 +147,14 @@ module ntt_core #(parameter integer IMPL=1, parameter integer RESET_SCRUB=0)(
                         end else begin span<=inv ? (span<<1) : (span>>1); base<=0; j<=0; state<=RD; end
                     end
                 end
-                SCALE_RD: state<=SCALE_EX;
-                SCALE_EX: begin wr0<=y0; state<=SCALE_WR; end
+                SCALE_RD: begin ex_step<=0; state<=SCALE_EX; end
+                SCALE_EX: begin
+                    if (ex_step==3'd4) begin
+                        wr0<=y0; ex_step<=0; state<=SCALE_WR;
+                    end else begin
+                        ex_step<=ex_step+1'b1;
+                    end
+                end
                 SCALE_WR: begin
                     if (idx==8'd255) begin idx<=0; state<=OUT_RD; end
                     else begin idx<=idx+1'b1; state<=SCALE_RD; end

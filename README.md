@@ -29,8 +29,8 @@ My primary interests include digital hardware design, computer architecture, har
 
 | Project | Description | Status |
 |---|---|---|
-| [PolyCrypto — ML-KEM-1024 Hardware Core](./PolyCrypto) | Post-quantum NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 security level) unified BRAM hardware engine (KeyGen, Encaps, Decaps) with parallel leaf zeroization and public/secret channel separation. | Published — XSim & Basys 3 Post-Route Verified |
-| [PQC Hybrid CNSA 2.0 (`ML-KEM-1024 + AES-256-GCM`)](./PQC_Hybrid_CNSA2) | End-to-end post-quantum hybrid CNSA 2.0 hardware system coupling `PolyCrypto` (`mlkem_secure_wrapper`) directly to `AES-256-GCM` over an isolated internal 256-bit secret key channel with system-wide zeroization. | Published — End-to-End XSim (7/7) & Basys 3 Post-Route Verified (14,780 LUTs / 71.06%) |
+| [PolyCrypto — ML-KEM-1024 Hardware Core](./PolyCrypto) | Post-quantum NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 security level) unified BRAM hardware engine (KeyGen, Encaps, Decaps) with 4-stage Barrett pipeline, 64-bit lane Keccak, parallel leaf zeroization, and public/secret channel separation. | Published — XSim (10/10) & Basys 3 Post-Route Verified (10,942 LUTs @ 100 MHz) |
+| [PQC Hybrid CNSA 2.0 (`ML-KEM-1024 + AES-256-GCM`)](./PQC_Hybrid_CNSA2) | End-to-end post-quantum hybrid CNSA 2.0 hardware system coupling `PolyCrypto` (`mlkem_secure_wrapper`) directly to `AES-256-GCM` over an isolated internal 256-bit secret key channel with system-wide zeroization. | Published — End-to-End XSim (7/7) & Basys 3 Post-Route Verified (13,316 LUTs @ 100 MHz) |
 | [AES-256-GCM Authenticated Encryption Core](./AES-256-GCM) | Compact iterative NIST FIPS 197 + SP 800-38D AES-256-GCM hardware engine (on-the-fly 14-round AES-256, Radix-16 GHASH, 128-bit AXI-Stream, constant-time tag verify, zeroize, and standalone + direct ML-KEM secret-key loader). | Published — OpenSSL 3.5.4, XSim & Basys 3 Post-Route Verified (2,476 LUTs @ 100 MHz) |
 | [AES-128 Pipelined Hardware Accelerator](./AES-128-Pipelined-Hardware-Accelerator) | Fully pipelined AES-128 encryption IP featuring a 20-stage datapath, AXI-Stream-style interface, pipelined key expansion, and FIFO-based flow control. | Published — XSim (4/4) & Kintex-7 OOC Post-Route Verified |
 | [ChaCha20-Poly1305](./ChaCha20_Poly1305) | RFC 8439 FPGA authenticated encryption (AEAD) core with Basys 3 UART top-level wrapper, 11 Vivado testbenches, and Python golden model. | Published — XSim (11/11) & Basys 3 Full-System Verified (6,646 LUTs @ 75 MHz) |
@@ -41,8 +41,8 @@ My primary interests include digital hardware design, computer architecture, har
 
 | Core / System | Target FPGA | Slice LUTs | Slice FFs | BRAM Tiles | DSP48E1 | Est. Fmax / Clock | Verification |
 |---|---|---:|---:|---:|---:|---|---|
-| [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **12,428** (59.75%) | **2,222** (5.34%) | **5.0** | **9** | ~35.6 MHz (0.135 W) | XSim 10/10 · OpenSSL 3.5.4 · ACVP |
-| [PQC Hybrid CNSA 2.0](./PQC_Hybrid_CNSA2) | Basys 3 (`xc7a35t`) | **14,780** (71.06%) | **5,328** (12.81%) | **9.5** | **9** | ~33.5 MHz (0.149 W) | End-to-End XSim 7/7 · OpenSSL 3.5.4 |
+| [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **10,942** (52.61%) | **2,487** (5.98%) | **5.0** | **9** | 100 MHz closed (~103.5 MHz, 0.264 W) | XSim 10/10 · OpenSSL 3.5.4 · ACVP |
+| [PQC Hybrid CNSA 2.0](./PQC_Hybrid_CNSA2) | Basys 3 (`xc7a35t`) | **13,316** (64.02%) | **5,555** (13.35%) | **9.5** | **9** | 100 MHz closed (~102.7 MHz, 0.258 W) | End-to-End XSim 7/7 · OpenSSL 3.5.4 |
 | [AES-256-GCM](./AES-256-GCM) | Basys 3 (`xc7a35t`) | **2,476** (11.90%) | **3,046** (7.32%) | **4.5** | **0** | 100 MHz closed (~112.2 MHz) | XSim · OpenSSL 3.5.4 · NIST KAT |
 | [ChaCha20-Poly1305 (Full Sys)](./ChaCha20_Poly1305) | Basys 3 (`xc7a35t`) | **6,646** (31.95%) | **5,295** (12.73%) | **0.0** | **16** | 75 MHz closed (Core ~84.5 MHz) | XSim 11/11 · Golden Model 6/6 |
 | [AES-128 Pipelined](./AES-128-Pipelined-Hardware-Accelerator) | Kintex-7 (`xc7k70t`) | **2,493** (6.08%) | **4,272** (5.21%) | **52.0** | **0** | 100 MHz closed (~183.2 MHz) | XSim 4/4 · 12.8 Gbit/s peak |
@@ -122,8 +122,8 @@ Başlıca çalışma alanlarım sayısal donanım tasarımı, bilgisayar mimaris
 
 | Proje | Açıklama | Durum |
 |---|---|---|
-| [PolyCrypto — ML-KEM-1024 Donanım Çekirdeği](./PolyCrypto) | Kuantum-sonrası NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 güvenlik seviyesi) birleşik BRAM donanım motoru (KeyGen, Encaps, Decaps); paralel alt-birim bellek silme ve açık/gizli çıkış kanalı ayrımı ile. | Yayında — XSim ve Basys 3 Post-Route Doğrulandı |
-| [PQC Hybrid CNSA 2.0 (`ML-KEM-1024 + AES-256-GCM`)](./PQC_Hybrid_CNSA2) | `PolyCrypto` (`mlkem_secure_wrapper`) ile `AES-256-GCM` çekirdeğini dış bus'a çıkmayan dahili 256-bit gizli anahtar kanalı ve sistem geneli `sys_zeroize` ile birleştiren uçtan uca kuantum dayanıklı CNSA 2.0 donanım sistemi. | Yayında — Uçtan Uca XSim (7/7) ve Basys 3 Post-Route Doğrulandı (14.780 LUT / %71,06) |
+| [PolyCrypto — ML-KEM-1024 Donanım Çekirdeği](./PolyCrypto) | Kuantum-sonrası NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 güvenlik seviyesi) birleşik BRAM donanım motoru (KeyGen, Encaps, Decaps); 4 aşamalı Barrett pipeline, 64-bit lane Keccak, paralel bellek silme ve açık/gizli kanal ayrımı ile. | Yayında — XSim (10/10) ve Basys 3 Post-Route Doğrulandı (10.942 LUT @ 100 MHz) |
+| [PQC Hybrid CNSA 2.0 (`ML-KEM-1024 + AES-256-GCM`)](./PQC_Hybrid_CNSA2) | `PolyCrypto` (`mlkem_secure_wrapper`) ile `AES-256-GCM` çekirdeğini dış bus'a çıkmayan dahili 256-bit gizli anahtar kanalı ve sistem geneli `sys_zeroize` ile birleştiren uçtan uca kuantum dayanıklı CNSA 2.0 donanım sistemi. | Yayında — Uçtan Uca XSim (7/7) ve Basys 3 Post-Route Doğrulandı (13.316 LUT @ 100 MHz) |
 | [AES-256-GCM Kimlik Doğrulamalı Şifreleme Çekirdeği](./AES-256-GCM) | Kompakt iteratif NIST FIPS 197 + SP 800-38D AES-256-GCM donanım motoru (on-the-fly 14 turlu AES-256, Radix-16 GHASH, 128-bit AXI-Stream, sabit-zamanlı Tag doğrulama, `zeroize` ve Standalone + doğrudan ML-KEM gizli anahtar yükleyici). | Yayında — OpenSSL 3.5.4, XSim ve Basys 3 Post-Route Doğrulandı (2.476 LUT @ 100 MHz) |
 | [AES-128 Pipelined Hardware Accelerator](./AES-128-Pipelined-Hardware-Accelerator) | 20 aşamalı veri yolu, AXI-Stream benzeri arayüz, pipelined anahtar genişletme ve FIFO tabanlı akış kontrolüne sahip AES-128 şifreleme IP'si. | Yayında — XSim (4/4) ve Kintex-7 OOC Post-Route Doğrulandı |
 | [ChaCha20-Poly1305](./ChaCha20_Poly1305) | RFC 8439 FPGA kimlik doğrulamalı şifreleme (AEAD) çekirdeği; Basys 3 UART üst modülü, 11 Vivado testbench'i ve bağımsız Python referans modeli ile. | Yayında — XSim (11/11) ve Basys 3 Tam Sistem Doğrulandı (6.646 LUT @ 75 MHz) |
@@ -134,8 +134,8 @@ Başlıca çalışma alanlarım sayısal donanım tasarımı, bilgisayar mimaris
 
 | Çekirdek / Sistem | Hedef FPGA | Slice LUT | Slice FF | BRAM | DSP48E1 | Saat / Tahmini Fmax | Doğrulama |
 |---|---|---:|---:|---:|---:|---|---|
-| [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **12.428** (%59,75) | **2.222** (%5,34) | **5,0** | **9** | ~35,6 MHz (0,135 W) | XSim 10/10 · OpenSSL 3.5.4 · ACVP |
-| [PQC Hybrid CNSA 2.0](./PQC_Hybrid_CNSA2) | Basys 3 (`xc7a35t`) | **14.780** (%71,06) | **5.328** (%12,81) | **9,5** | **9** | ~33,5 MHz (0,149 W) | Uçtan Uca XSim 7/7 · OpenSSL 3.5.4 |
+| [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **10.942** (%52,61) | **2.487** (%5,98) | **5,0** | **9** | 100 MHz kapalı (~103,5 MHz, 0,264 W) | XSim 10/10 · OpenSSL 3.5.4 · ACVP |
+| [PQC Hybrid CNSA 2.0](./PQC_Hybrid_CNSA2) | Basys 3 (`xc7a35t`) | **13.316** (%64,02) | **5.555** (%13,35) | **9,5** | **9** | 100 MHz kapalı (~102,7 MHz, 0,258 W) | Uçtan Uca XSim 7/7 · OpenSSL 3.5.4 |
 | [AES-256-GCM](./AES-256-GCM) | Basys 3 (`xc7a35t`) | **2.476** (%11,90) | **3.046** (%7,32) | **4,5** | **0** | 100 MHz kapalı (~112,2 MHz) | XSim · OpenSSL 3.5.4 · NIST KAT |
 | [ChaCha20-Poly1305 (Tam Sistem)](./ChaCha20_Poly1305) | Basys 3 (`xc7a35t`) | **6.646** (%31,95) | **5.295** (%12,73) | **0,0** | **16** | 75 MHz kapalı (Core ~84,5 MHz) | XSim 11/11 · Golden Model 6/6 |
 | [AES-128 Pipelined](./AES-128-Pipelined-Hardware-Accelerator) | Kintex-7 (`xc7k70t`) | **2.493** (%6,08) | **4.272** (%5,21) | **52,0** | **0** | 100 MHz kapalı (~183,2 MHz) | XSim 4/4 · 12,8 Gbit/s tepe |

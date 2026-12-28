@@ -38,11 +38,11 @@ module tb_dot;
  if(invalid_at>=0 || got>=256 || oi[0]!==got[7:0] || od[0]!==expected[got][11:0])$fatal(1,"dot vector %0d coefficient %0d",k,got);
  if(out_ready)got=got+1;
  end
- @(posedge clk);#2;cycles=cycles+1;if(cycles>8000)$fatal(1,"dot timeout");
+ @(posedge clk);#2;cycles=cycles+1;if(cycles>12000)$fatal(1,"dot timeout");
  end
  if(abort_after>=0)reset_dut();
  else begin
- if(sent!=512 || got!=(invalid_at>=0?0:256) || error[0]!==(invalid_at>=0) || cycles!=(invalid_at>=0?3328:3584)+stalls)$fatal(1,"dot completion cycles=%0d stalls=%0d sent=%0d got=%0d",cycles,stalls,sent,got);
+ if(sent!=512 || got!=(invalid_at>=0?0:256) || error[0]!==(invalid_at>=0) || cycles!=(invalid_at>=0?6912:7168)+stalls)$fatal(1,"dot completion cycles=%0d stalls=%0d sent=%0d got=%0d",cycles,stalls,sent,got);
  @(negedge clk);start=0;in_valid=0;out_ready=0;@(posedge clk);#2;
  if(done[0]!==0 || sr[0]!==1)$fatal(1,"dot done pulse");
  end

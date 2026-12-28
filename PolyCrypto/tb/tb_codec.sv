@@ -26,7 +26,7 @@ module tb_codec;
    end
    @(posedge clk);#2;cycles=cycles+1;if(cycles>4000)$fatal(1,"codec timeout");
   end
-  if(sent!=len||got!=olen||error!==err[0]||sr!==1||cycles!=len+olen+ib+ob||dut.bufreg!==0)$fatal(1,"codec completion");
+  if(sent!=len||got!=olen||error!==err[0]||sr!==1||cycles!=len+olen+ib+ob+(dd?(qq?2*olen:olen):(qq?3*len:0))||dut.bufreg!==0)$fatal(1,"codec completion cycles=%0d exp=%0d",cycles,len+olen+ib+ob+(dd?(qq?2*olen:olen):(qq?3*len:0)));
   @(negedge clk);start=0;civ=0;biv=0;cr=0;br=0;@(posedge clk);#2;if(done!==0||error!==0)$fatal(1,"pulse");
  end endtask
  task invalid_command(input [3:0] d,input q);begin
