@@ -1,6 +1,8 @@
-# ML-KEM-768 controller integration plan — v0.8c gate
+# [Historical Design Plan] ML-KEM-768 Controller Integration Plan (v0.8c Gate)
 
-This is a design plan, not an implemented top-level RTL controller. Use `model/mlkem768.py` and the frozen OpenSSL fixture as the golden functional reference. Existing RTL must pass its benches before promoting a full hardware release.
+> **Archive Notice:** This document preserves the early v0.8c ML-KEM-768 planning notes. The active, verified RTL implementation has since been upgraded to **ML-KEM-1024 (`K=4, d_u=11, d_v=5`)** with synchronous TDP BRAMs, `mlkem_secure_wrapper`, 10/10 Vivado XSim verification, and Basys 3 Post-Route closure. See [README.md](../README.md), [UNIFIED_INTERFACE.md](UNIFIED_INTERFACE.md), and [TEKNIK_ANALIZ.md](TEKNIK_ANALIZ.md) for current specifications.
+
+This is a historical design plan from the v0.8c milestone.
 
 | Phase | Hardware jobs |
 |---|---|

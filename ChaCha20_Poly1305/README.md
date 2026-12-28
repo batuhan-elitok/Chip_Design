@@ -1,77 +1,122 @@
-# ChaCha20-Poly1305 FPGA Kaynak Teslimi
+# ChaCha20-Poly1305 — FPGA Authenticated Encryption (AEAD) Core
 
-Bu paket, Artix-7 `xc7a35tcpg236-1` için doğrulanmış ChaCha20-Poly1305 AEAD
-tasarımının kaynak, testbench, constraint, rapor ve Vivado proje dosyalarını
-içerir. Önerilen Vivado sürümü **2025.2**'dir.
+[🇬🇧 English](#english) · [🇹🇷 Türkçe](#turkce)
 
-## Hızlı başlangıç
+---
 
-1. ZIP dosyasını normal bir klasöre tamamen çıkartın.
-2. `vivado_project/chacha20_poly1305_final.xpr` dosyasını Vivado ile açın.
-3. Sentez top modülü `aead_basys3_top` olarak hazır gelir.
-4. Varsayılan simülasyon top modülü `tb_aead_verify`'dır. Flow Navigator
-   üzerinden **Run Simulation > Run Behavioral Simulation** seçilirse on ana
-   AEAD senaryosu çalışır.
-5. On bir testbench'in tamamını çalıştırmak için Vivado Tcl Console'a şu
-   komutu yapıştırın:
+<a id="english"></a>
+## 🇬🇧 English
+
+### Overview
+
+Synthesizable Verilog **ChaCha20-Poly1305** authenticated encryption with associated data (RFC 8439 AEAD) hardware design verified for **Artix-7 Basys 3 (`xc7a35tcpg236-1`)** using **AMD Vivado 2025.2**. Includes RTL cores, UART/board top-level wrappers, Basys 3 constraints, 11 Vivado/XSim testbenches, an independent Python golden model, and reproducible Tcl build scripts.
+
+### Verified Results (`xc7a35tcpg236-1`, Vivado 2025.2)
+
+| Scope | Top Module | Slice LUTs | Slice FFs | BRAM | DSP48E1 | Clock / Fmax | Timing Closure |
+|---|---|---:|---:|---:|---:|---|---|
+| **Full System (UART + Basys 3)** | `aead_basys3_top` | **6,646** | **5,295** | **0** | **16** | **75.00 MHz** | WNS `+0.132 ns`, WHS `+0.017 ns` |
+| **Core OOC** | `chacha20_poly1305_aead` | **5,422** *(+348 LUTRAM)* | **3,776** | **0** | **16** | **84.50 MHz** *(est. Fmax)* | 4 KB encrypt: 4,246 cycles |
+
+- **Vivado XSim Regression:** `11/11 PASS` (`reports/regression_status.txt`)
+- **Independent Python Golden Model:** `6/6 PASS` (`scripts/golden_model.py`)
+
+### Repository Layout
+
+```text
+rtl/             Synthesizable Verilog RTL (chacha20/, poly1305/, aead/, fpga/ UART wrappers)
+sim/             11 Vivado/XSim testbenches (RFC 8439, AAD, enc/dec, verify, throughput, UART)
+constraints/     Basys 3 pin and clock constraints (basys3_aead.xdc)
+vivado_project/  Portable Vivado project file (chacha20_poly1305_final.xpr)
+scripts/         Project creation, OOC synthesis, regression, and Python golden model scripts
+reports/         Measured timing, utilization, and regression reports
+PROJE_OZETI.md   Turkish project architecture summary
+TEST_KAPSAMI.md  Turkish testbench coverage notes
+```
+
+### Quick Start & Verification
+
+#### 1. Run Independent Python Golden Model
+
+```bash
+cd ChaCha20_Poly1305
+python scripts/golden_model.py
+```
+
+Expected output: `GOLDEN_MODEL: 6/6 PASS`.
+
+#### 2. Run All 11 Vivado Testbenches
+
+Open `vivado_project/chacha20_poly1305_final.xpr` in Vivado 2025.2 (default synthesis top: `aead_basys3_top`, default sim top: `tb_aead_verify`), then run in the Vivado Tcl Console:
 
 ```tcl
 source [file join [file dirname [get_property DIRECTORY [current_project]]] scripts run_all_tests.tcl]
 ```
 
-Beklenen sonuç `REGRESSION_DONE: 11/11 PASS` mesajıdır. Ayrıntılı loglar
-`test_results/` klasörüne yazılır.
+Expected output: `REGRESSION_DONE: 11/11 PASS`.
 
-Bağımsız Python referans modelini çalıştırmak için:
+#### 3. Recreate Project & Generate Bitstream (Batch)
 
-```powershell
-python scripts/golden_model.py
-```
-
-Beklenen sonuç `GOLDEN_MODEL: 6/6 PASS` mesajıdır.
-
-## Projeyi yeniden oluşturma
-
-`.xpr` dosyası silinirse veya farklı Vivado sürümüne geçirilmek istenirse paket
-klasöründe aşağıdaki komut çalıştırılabilir:
-
-```powershell
+```bash
 vivado -mode batch -source scripts/create_project.tcl
 ```
 
-Betik yalnız paket içindeki göreli yolları kullanır; kullanıcı adına veya eski
-bilgisayardaki mutlak dizinlere bağımlı değildir.
+The script uses only relative paths inside this folder. To generate a board bitstream, run **Generate Bitstream** on `aead_basys3_top` inside Vivado.
 
-## Bitstream üretme
+### Attribution
 
-Vivado'da `aead_basys3_top` açıkken **Generate Bitstream** seçilebilir. Paketle
-birlikte daha önce doğrulanmış bitstream de
-`output/chacha20_poly1305_final.bit` altında verilmiştir.
+Original Secworks and Assured AB license headers in third-party source files are preserved.
 
-75 MHz tam sistem implementasyon sonucu:
+---
 
-- 6.646 LUT, 5.295 FF, 16 DSP, 0 BRAM
-- Setup WNS: `+0,132 ns`
-- Hold WHS: `+0,017 ns`
+<a id="turkce"></a>
+## 🇹🇷 Türkçe
 
-Core OOC sonucu:
+### Genel Bakış
 
-- 5.422 LUT, 3.776 FF, 16 DSP, 348 LUTRAM, 0 BRAM
-- Fmax: 84,50 MHz
-- 4 KB encrypt: 4.246 çevrim
-- Vivado regresyonu: 11/11 PASS
-- Bağımsız Python golden model: 6/6 PASS
+**Artix-7 Basys 3 (`xc7a35tcpg236-1`)** için **AMD Vivado 2025.2** ile doğrulanmış, sentezlenebilir Verilog **ChaCha20-Poly1305** (RFC 8439 AEAD) donanım tasarımıdır. RTL çekirdekleri, UART/kart üst modülleri, Basys 3 kısıt dosyası, 11 Vivado/XSim testbench'i, bağımsız Python referans modeli ve yeniden üretilebilir Tcl betiklerini içerir.
 
-## Klasör yapısı
+### Doğrulanmış Sonuçlar (`xc7a35tcpg236-1`, Vivado 2025.2)
 
-- `rtl/`: sentezlenebilir Verilog kaynakları
-- `sim/`: Vivado/XSim testbench dosyaları
-- `constraints/`: Basys 3 pin ve saat kısıtları
-- `vivado_project/`: doğrudan açılabilir Vivado projesi
-- `scripts/`: proje oluşturma ve regresyon betikleri
-- `reports/`: ölçülmüş timing ve utilization raporları
-- `output/`: doğrulanmış bitstream
-- `TEST_KAPSAMI.md`: testlerin kısa açıklaması
-- `DOGRULAMA_DURUMU.md`: teslim öncesi son kontrol özeti
+| Kapsam | Üst Modül | Slice LUT | Slice FF | BRAM | DSP48E1 | Saat / Fmax | Zamanlama Kapanışı |
+|---|---|---:|---:|---:|---:|---|---|
+| **Tam Sistem (UART + Basys 3)** | `aead_basys3_top` | **6,646** | **5,295** | **0** | **16** | **75.00 MHz** | WNS `+0.132 ns`, WHS `+0.017 ns` |
+| **Core OOC** | `chacha20_poly1305_aead` | **5,422** *(+348 LUTRAM)* | **3,776** | **0** | **16** | **84.50 MHz** *(tahmini Fmax)* | 4 KB şifreleme: 4,246 çevrim |
+
+- **Vivado XSim Regresyonu:** `11/11 PASS` (`reports/regression_status.txt`)
+- **Bağımsız Python Referans Modeli:** `6/6 PASS` (`scripts/golden_model.py`)
+
+### Klasör Yapısı
+
+- `rtl/`: sentezlenebilir Verilog kaynakları (`chacha20/`, `poly1305/`, `aead/`, `fpga/`)
+- `sim/`: 11 Vivado/XSim testbench dosyası
+- `constraints/`: Basys 3 pin ve saat kısıtları (`basys3_aead.xdc`)
+- `vivado_project/`: doğrudan açılabilir Vivado proje dosyası (`chacha20_poly1305_final.xpr`)
+- `scripts/`: proje oluşturma, OOC sentez, regresyon ve Python referans model betikleri
+- `reports/`: ölçülmüş zamanlama, kaynak kullanımı ve regresyon raporları
+- `PROJE_OZETI.md` / `TEST_KAPSAMI.md`: mimari özeti ve test kapsamı notları
+
+### Hızlı Başlangıç
+
+1. **Bağımsız Python referans modeli:**
+   ```bash
+   cd ChaCha20_Poly1305
+   python scripts/golden_model.py
+   ```
+   Beklenen çıktı: `GOLDEN_MODEL: 6/6 PASS`.
+
+2. **11 Vivado testbench'inin tamamı:** `vivado_project/chacha20_poly1305_final.xpr` dosyasını Vivado 2025.2 ile açıp Tcl Console'da çalıştırın:
+   ```tcl
+   source [file join [file dirname [get_property DIRECTORY [current_project]]] scripts run_all_tests.tcl]
+   ```
+   Beklenen çıktı: `REGRESSION_DONE: 11/11 PASS`.
+
+3. **Projeyi sıfırdan oluşturma:**
+   ```bash
+   vivado -mode batch -source scripts/create_project.tcl
+   ```
+   Betik yalnızca klasör içi göreli yolları kullanır. Kart bitstream'i üretmek için Vivado'da `aead_basys3_top` üzerinde **Generate Bitstream** çalıştırılabilir.
+
+### Lisans ve Atıf
 
 Kaynak dosyalarındaki Secworks ve Assured AB lisans başlıkları korunmuştur.
