@@ -13,12 +13,19 @@ xsim.dir/
 *.vvp
 *.vcd
 *.str
+*.bit
 *.exe
 *.obj
 *.o
 *.out
 
-# Vivado runtime clutter
+# Vivado project & runtime clutter
+*.cache/
+*.hw/
+*.sim/
+*.runs/
+*.ip_user_files/
+test_results/
 clockInfo.txt
 dfx_runtime.txt
 vivado*.backup.*
