@@ -1,4 +1,4 @@
-name: Chip Design Hardware CI
+name: Hardware Cryptography CI
 
 on:
   push:

@@ -68,8 +68,8 @@ reports/   Basys 3 post-route utilization, timing, and power summary
 #### 1. Clone and Run Full Verification (NIST + OpenSSL 3.5.4 + Vivado XSim)
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design/AES-256-GCM
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography/AES-256-GCM
 python scripts/run_checks.py --require-rtl --require-oracle
 ```
 
@@ -146,8 +146,8 @@ reports/   Basys 3 post-route kaynak, timing ve güç özeti
 #### 1. Klonlama ve Tam Doğrulama (NIST + OpenSSL 3.5.4 + Vivado XSim)
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design/AES-256-GCM
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography/AES-256-GCM
 python scripts/run_checks.py --require-rtl --require-oracle
 ```
 

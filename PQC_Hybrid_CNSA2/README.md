@@ -92,8 +92,8 @@ reports/      Basys 3 OOC & full-system UART bitstream post-route summaries
 #### 1. Clone and Run End-to-End XSim Verification
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design/PQC_Hybrid_CNSA2
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography/PQC_Hybrid_CNSA2
 python scripts/run_checks.py --require-rtl
 ```
 
@@ -194,8 +194,8 @@ reports/      Basys 3 OOC ve tam-sistem UART bitstream post-route özetleri
 #### 1. Klonlama ve Uçtan Uca XSim Doğrulaması
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design/PQC_Hybrid_CNSA2
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography/PQC_Hybrid_CNSA2
 python scripts/run_checks.py --require-rtl
 ```
 
