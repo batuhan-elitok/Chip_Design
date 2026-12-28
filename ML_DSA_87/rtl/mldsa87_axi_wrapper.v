@@ -241,5 +241,54 @@ module mldsa87_axi_wrapper #(
             end
         end
     end
+
+`ifdef FORMAL
+    reg f_past_valid = 1'b0;
+    always @(posedge aclk) f_past_valid <= 1'b1;
+
+    always @(*) begin
+        if (!f_past_valid)
+            assume(!aresetn);
+
+        // AXI4-Lite responses always OKAY & latched fault raises IRQ
+        assert(s_axil_bresp == 2'b00);
+        assert(s_axil_rresp == 2'b00);
+        if (core_fault)
+            assert(irq);
+    end
+
+    always @(posedge aclk) begin
+        if (f_past_valid) begin
+            // Inductive AXI4-Lite FSM state invariants
+            assert(!(aw_seen && s_axil_awready));
+            assert(!(w_seen  && s_axil_wready));
+            assert(!(s_axil_bvalid && (s_axil_awready || s_axil_wready)));
+            assert(!(s_axil_bvalid && (aw_seen || w_seen)));
+            assert(!(s_axil_rvalid && s_axil_arready));
+        end
+
+        if (f_past_valid && $past(aresetn) && aresetn) begin
+            // AXI4-Lite BVALID/RVALID hold stability under backpressure
+            if ($past(s_axil_bvalid) && !$past(s_axil_bready))
+                assert(s_axil_bvalid);
+            if ($past(s_axil_rvalid) && !$past(s_axil_rready)) begin
+                assert(s_axil_rvalid);
+                assert(s_axil_rdata == $past(s_axil_rdata));
+            end
+
+            // AXI4-Lite Secret Non-Interference: rdata ONLY exposes legal CSR words
+            if ($past(s_axil_arvalid && s_axil_arready)) begin
+                assert(s_axil_rvalid);
+                case ($past(s_axil_araddr[5:2]))
+                    4'h0: assert(s_axil_rdata[31:6] == 26'd0 && s_axil_rdata[1:0] == 2'b00);
+                    4'h1: assert(s_axil_rdata[31:7] == 25'd0 && s_axil_rdata[6] == TEST_DET_BIT);
+                    4'h2: assert(s_axil_rdata[31:21] == 11'd0);
+                    4'h4: assert(s_axil_rdata == CORE_VERSION);
+                    default: assert(s_axil_rdata == 32'd0);
+                endcase
+            end
+        end
+    end
+`endif
 endmodule
 `default_nettype wire

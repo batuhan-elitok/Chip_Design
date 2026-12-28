@@ -25,13 +25,15 @@ jobs:
       - name: Install toolchain (GCC, OpenSSL 3.5+, Icarus, Verilator)
         run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 gcc libc6-dev libssl-dev openssl iverilog verilator
       - uses: actions/checkout@v4
-      - name: Strict Verilator lint (mlkem_secure_wrapper & mlkem_axi_wrapper)
+      - name: Strict Verilator lint (mlkem_secure_wrapper, mlkem_axi_wrapper & axis_dma)
         working-directory: PolyCrypto
         run: |
           set -o pipefail
           verilator $VERILATOR_LINT_FLAGS --top-module mlkem_secure_wrapper rtl/*.v
           verilator $VERILATOR_LINT_FLAGS --top-module mlkem_axi_wrapper rtl/*.v
-      - name: Run C exhaustive, ML-KEM-1024 models, OpenSSL 3.5+ oracle, ACVP & 11 RTL testbenches
+          verilator $VERILATOR_LINT_FLAGS --top-module axis_dma_32to8 rtl/axis_dma_adapter.v
+          verilator $VERILATOR_LINT_FLAGS --top-module axis_dma_8to32 rtl/axis_dma_adapter.v
+      - name: Run C exhaustive, ML-KEM-1024 models, OpenSSL 3.5+ oracle, ACVP & 12 RTL testbenches
         working-directory: PolyCrypto
         run: |
           set -o pipefail
@@ -165,3 +167,26 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git diff --exit-code -- .
+
+  formal-and-hal:
+    name: Formal Security Proofs (SymbiYosys) & C11 HAL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: debian:trixie
+    steps:
+      - name: Install toolchain (Yosys, Z3, GCC, Python, Git)
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 python3-click gcc libc6-dev yosys z3 make
+          git clone --depth 1 https://github.com/YosysHQ/sby.git /tmp/sby
+          make -C /tmp/sby install
+      - uses: actions/checkout@v4
+      - name: Formal k-induction proof — PolyCrypto ML-KEM-1024 wrapper
+        working-directory: PolyCrypto
+        run: sby -f formal/mlkem_wrapper.sby
+      - name: Formal k-induction proof — ML-DSA-87 wrapper
+        working-directory: ML_DSA_87
+        run: sby -f formal/mldsa87_wrapper.sby
+      - name: Compile & test C11 PQC AXI HAL (-Wall -Wextra -Werror -Wpedantic)
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic software/tests/test_pqc_axi_hal.c -o /tmp/test_pqc_axi_hal
+          /tmp/test_pqc_axi_hal

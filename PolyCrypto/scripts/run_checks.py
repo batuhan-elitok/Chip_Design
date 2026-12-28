@@ -61,7 +61,7 @@ def main():
         run([sys.executable, 'tests/test_acvp_mlkem1024.py'])
         run([sys.executable, 'tests/test_review_v08d2.py'])
 
-    tops = ['tb_mod_arith', 'tb_residue', 'tb_ntt', 'tb_poly', 'tb_keccak', 'tb_sampler', 'tb_codec', 'tb_dot', 'tb_unified', 'tb_secure_wrapper', 'tb_mlkem_axi']
+    tops = ['tb_mod_arith', 'tb_residue', 'tb_ntt', 'tb_poly', 'tb_keccak', 'tb_sampler', 'tb_codec', 'tb_dot', 'tb_unified', 'tb_secure_wrapper', 'tb_mlkem_axi', 'tb_axis_dma_adapter']
     tb = [f'tb/{t}.sv' for t in tops]
     if a.bench:
         assert a.bench in tops, f'unknown bench {a.bench}'

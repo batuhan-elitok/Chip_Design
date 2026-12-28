@@ -128,6 +128,17 @@ def verify_chacha20(require_oracle, xsim_tools, has_icarus):
     run_step([sys.executable, "scripts/run_rtl_tests.py"], d)
 
 
+def verify_c_hal(require_oracle, xsim_tools, has_icarus):
+    cc = shutil.which("gcc") or shutil.which("clang")
+    if not cc:
+        raise RuntimeError("No C compiler (gcc/clang) found for C11 HAL test")
+    bdir = ROOT / "software" / "build"
+    bdir.mkdir(parents=True, exist_ok=True)
+    exe = bdir / ("test_pqc_axi_hal.exe" if os.name == "nt" else "test_pqc_axi_hal")
+    run_step([cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Wpedantic", "software/tests/test_pqc_axi_hal.c", "-o", str(exe)], ROOT)
+    run_step([str(exe)], ROOT)
+
+
 CORES = {
     "polycrypto": ("PolyCrypto (ML-KEM-1024)", verify_polycrypto),
     "ml-dsa-87": ("ML-DSA-87 (FIPS 204)", verify_mldsa87),
@@ -135,6 +146,7 @@ CORES = {
     "pqc-hybrid-cnsa2": ("PQC Hybrid CNSA 2.0", verify_pqc_hybrid),
     "aes128-pipelined": ("AES-128 Pipelined", verify_aes128),
     "chacha20-poly1305": ("ChaCha20-Poly1305", verify_chacha20),
+    "c-hal": ("PQC AXI C11 HAL", verify_c_hal),
 }
 
 

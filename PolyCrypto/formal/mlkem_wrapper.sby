@@ -1,0 +1,17 @@
+[options]
+mode prove
+depth 12
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal mlkem_core_abstract.v
+read -formal mlkem_secure_wrapper.v
+read -formal mlkem_axi_wrapper.v
+prep -top mlkem_axi_wrapper
+
+[files]
+formal/mlkem_core_abstract.v
+rtl/mlkem_secure_wrapper.v
+rtl/mlkem_axi_wrapper.v
