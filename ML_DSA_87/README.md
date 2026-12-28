@@ -69,6 +69,21 @@ Full out-of-context synthesis, placement, physical optimization, and routing on 
 | **Estimated Fmax** | **~100.5 MHz** | — | Post-Route slow corner |
 | **Total On-Chip Power** | **0.292 W** | — | 0.223 W dynamic / 0.070 W static |
 
+### Full-System Basys 3 Live USB-UART Bitstream (`mldsa87_basys3_top` @ 100 MHz)
+
+`rtl/fpga/mldsa87_basys3_top.v` wraps `mldsa87_secure_wrapper` with a 115,200-baud (`8N1`) streaming UART controller (`0xA5` framed commands: `0x01 PING`, `0x10 KEYGEN`, `0x11 SIGN`, `0x12 VERIFY`, `0x30 ZEROIZE`), `btnC` reset, `btnU` **Hardware Panic Zeroize**, and 16 status LEDs (`led[4]` = Verify VALID, `led[5]` = Verify INVALID / tamper alert).
+
+- **Post-Route Utilization & Bitstream (`reports/basys3_uart_100mhz/`):** **11,867 / 20,800 LUTs (57.05%)**, **3,551 FFs (0 latches)**, **16.5 BRAM**, **2 DSP48E1**, **21 bonded IOBs**, **100.0 MHz closed** (`WNS +0.033 ns`, `WHS +0.062 ns`, `0 / 10,974` failing endpoints, `0.327 W`), **0 DRC errors / 0 warnings** on `write_bitstream` (SPIx4 compressed `mldsa87_basys3.bit`).
+
+```bash
+# Build Basys 3 100 MHz compressed bitstream (outputs build/basys3_uart_top/mldsa87_basys3.bit)
+vivado -mode batch -source scripts/build_basys3_bitstream.tcl -tclargs bitstream
+
+# Run live PC <-> Basys 3 ML-DSA-87 demo over USB-UART
+pip install pyserial
+python scripts/demo_uart_client.py --port COM4 --mode demo
+```
+
 ### Measured Latency (XSim Cycle-Accurate @ 100 MHz, Including Auto-Zeroize)
 
 | Operation | Measured Cycles | Latency @ 100 MHz | Notes |
@@ -82,20 +97,22 @@ Full out-of-context synthesis, placement, physical optimization, and routing on 
 | **Verify** (`verify_ok` + tamper check) | **226,462** | **2.26 ms** | Constant-time 64 B $\tilde{c}$ compare + zeroize |
 | **Parallel Zeroize** (abort / post-op) | **8,192** | **81.9 µs** | Dual-port simultaneous `poly_mem` + `byte_mem` wipe |
 
-### Verification Suite (8/8 RTL Testbenches + Live OpenSSL 3.5.4 + C Exhaustive)
+### Verification Suite (9/9 RTL Testbenches + ACVP FIPS 204 + Live OpenSSL 3.5+ + C Exhaustive)
 
 | Suite | Scope | Status |
 |---|---|---|
 | `tests/exhaustive_arith.c` (`gcc -O3 -Werror`) | All **8,380,417** residues of `Power2Round` & 0-DSP `Decompose` + **61.9M+** 4-stage Solinas mul & bit-width bound proofs | **PASS** |
-| `tests/test_openssl_oracle.py` | Pure Python FIPS 204 model vs. live **OpenSSL 3.5.4** (KeyGen `pk/sk`, Pure+ctx & Internal det/hedged Sign, Verify, tamper reject) | **PASS** |
+| `tests/test_acvp_mldsa87.py` | FIPS 204 / ACVP conformance: edge/random seeds, 0–255 B context, strict `HintBitUnpack` & exact `||z||_inf` boundary checks | **PASS** |
+| `tests/test_openssl_oracle.py` | Pure Python FIPS 204 model vs. live **OpenSSL 3.5+** (KeyGen `pk/sk`, Pure+ctx & Internal det/hedged Sign, Verify, tamper reject) | **PASS** |
 | `tb/tb_mod_arith.sv` | 2,100 back-to-back Solinas mul + `mod_add` / `mod_sub` | **PASS** |
 | `tb/tb_keccak.sv` | `SHAKE128` (200B→256B), `SHAKE256` (180B→256B) & infinite XOF `abort` | **PASS** |
 | `tb/tb_ntt.sv` | All 8 modes (`NTT`, `INTT`, `PW_MUL`, `PW_MAC`, `ADD`, `SUB`, `SHIFT_D`, `NEG`) | **PASS** |
 | `tb/tb_aux.sv` | `Power2Round`, `Decompose`, `MakeHint`, `UseHint`, `NormCheck` | **PASS** |
 | `tb/tb_sampler.sv` | `RejNTTPoly`, `RejBoundedPoly(η=2)`, `ExpandMask`, `SampleInBall` | **PASS** |
 | `tb/tb_codec.sv` | All 11 pack/unpack modes + strict FIPS 204 `HintBitUnpack` rejection | **PASS** |
-| `tb/tb_unified.sv` | End-to-end KeyGen, Pure+ctx Sign (multi-iter rejection), Internal Sign, Verify & tamper checks vs. OpenSSL 3.5.4 | **PASS** |
+| `tb/tb_unified.sv` | End-to-end KeyGen, Pure+ctx Sign (multi-iter rejection), Internal Sign, Verify & tamper checks vs. OpenSSL 3.5+ | **PASS** |
 | `tb/tb_secure_wrapper.sv` | Production wrapper (`TEST_DETERMINISTIC=0`): TRNG KeyGen, Hedged/Det Sign, pub/sec isolation, `rng_fault` → parallel zeroize → recovery | **PASS** |
+| `tb/tb_mldsa87_uart.sv` | Full Basys 3 USB-UART bridge (`PING`, `KEYGEN`, `SIGN`, `VERIFY` valid+tamper, `ZEROIZE`, `btnU` panic zeroize) | **PASS** |
 
 ### Quick Start & Reproduction
 
@@ -177,6 +194,21 @@ flowchart TB
 | **Tahmini Fmax** | **~100,5 MHz** | — | Post-Route yavaş köşe |
 | **Toplam Çip İçi Güç** | **0,292 W** | — | 0,223 W dinamik / 0,070 W statik |
 
+### Tam Sistem Basys 3 Canlı USB-UART Bitstream (`mldsa87_basys3_top` @ 100 MHz)
+
+`rtl/fpga/mldsa87_basys3_top.v`, çekirdeği 115.200 baud (`8N1`) akışlı UART kontrolcüsü (`0xA5` çerçeveli `0x01 PING`, `0x10 KEYGEN`, `0x11 SIGN`, `0x12 VERIFY`, `0x30 ZEROIZE`), `btnC` reset, `btnU` **Donanım Panik Zeroize** ve 16 durum LED'i (`led[4]` = Verify GEÇERLİ, `led[5]` = Verify GEÇERSİZ / tamper alarmı) ile sarar.
+
+- **Post-Route Kaynak ve Bitstream (`reports/basys3_uart_100mhz/`):** **11.867 / 20.800 LUT (%57,05)**, **3.551 FF (0 latch)**, **16,5 BRAM**, **2 DSP48E1**, **21 IOB**, **100,0 MHz kapalı** (`WNS +0,033 ns`, `WHS +0,062 ns`, `0 / 10.974` ihlal, `0,327 W`), `write_bitstream` üzerinde **0 DRC hatası / 0 uyarı** (SPIx4 sıkıştırılmış `mldsa87_basys3.bit`).
+
+```bash
+# Basys 3 100 MHz sıkıştırılmış bitstream üretimi (build/basys3_uart_top/mldsa87_basys3.bit)
+vivado -mode batch -source scripts/build_basys3_bitstream.tcl -tclargs bitstream
+
+# USB-UART üzerinden canlı PC <-> Basys 3 ML-DSA-87 demosu
+pip install pyserial
+python scripts/demo_uart_client.py --port COM4 --mode demo
+```
+
 ### Ölçülen İşlem Gecikmeleri (XSim @ 100 MHz, Otomatik Zeroize Dahil)
 
 | İşlem | Ölçülen Çevrim | Gecikme (@ 100 MHz) | Açıklama |
@@ -190,20 +222,22 @@ flowchart TB
 | **Verify** (`verify_ok` + tamper reddi) | **226.462** | **2,26 ms** | Sabit zamanlı 64 B $\tilde{c}$ karşılaştırma + zeroize |
 | **Paralel Zeroize** (abort / işlem sonu) | **8.192** | **81,9 µs** | Çift-port eşzamanlı `poly_mem` + `byte_mem` silme |
 
-### Doğrulama Paketi (8/8 RTL Testbench + Canlı OpenSSL 3.5.4 + C Kapsamlı)
+### Doğrulama Paketi (9/9 RTL Testbench + ACVP FIPS 204 + Canlı OpenSSL 3.5+ + C Kapsamlı)
 
 | Paket | Kapsam | Durum |
 |---|---|---|
 | `tests/exhaustive_arith.c` (`gcc -O3 -Werror`) | `Power2Round` & 0-DSP `Decompose` için tüm **8.380.417** kalan + **61,9M+** 4 aşamalı Solinas çarpma ve bit-genişliği kanıtları | **PASS** |
-| `tests/test_openssl_oracle.py` | Saf Python FIPS 204 modeli vs. canlı **OpenSSL 3.5.4** (KeyGen `pk/sk`, Pure+ctx & Internal det/hedged Sign, Verify, tamper reddi) | **PASS** |
+| `tests/test_acvp_mldsa87.py` | FIPS 204 / ACVP uygunluğu: uç/rastgele tohumlar, 0–255 B context, katı `HintBitUnpack` ve tam `||z||_inf` sınır testleri | **PASS** |
+| `tests/test_openssl_oracle.py` | Saf Python FIPS 204 modeli vs. canlı **OpenSSL 3.5+** (KeyGen `pk/sk`, Pure+ctx & Internal det/hedged Sign, Verify, tamper reddi) | **PASS** |
 | `tb/tb_mod_arith.sv` | 2.100 arka arkaya Solinas çarpma + `mod_add` / `mod_sub` | **PASS** |
 | `tb/tb_keccak.sv` | `SHAKE128` (200B→256B), `SHAKE256` (180B→256B) & sonsuz XOF `abort` | **PASS** |
 | `tb/tb_ntt.sv` | Tüm 8 mod (`NTT`, `INTT`, `PW_MUL`, `PW_MAC`, `ADD`, `SUB`, `SHIFT_D`, `NEG`) | **PASS** |
 | `tb/tb_aux.sv` | `Power2Round`, `Decompose`, `MakeHint`, `UseHint`, `NormCheck` | **PASS** |
 | `tb/tb_sampler.sv` | `RejNTTPoly`, `RejBoundedPoly(η=2)`, `ExpandMask`, `SampleInBall` | **PASS** |
 | `tb/tb_codec.sv` | Tüm 11 pack/unpack modu + katı FIPS 204 `HintBitUnpack` reddi | **PASS** |
-| `tb/tb_unified.sv` | Uçtan uca KeyGen, Pure+ctx Sign (çoklu rejection), Internal Sign, Verify & tamper testleri (OpenSSL 3.5.4 byte-exact) | **PASS** |
+| `tb/tb_unified.sv` | Uçtan uca KeyGen, Pure+ctx Sign (çoklu rejection), Internal Sign, Verify & tamper testleri (OpenSSL 3.5+ byte-exact) | **PASS** |
 | `tb/tb_secure_wrapper.sv` | Üretim sarmalayıcısı (`TEST_DETERMINISTIC=0`): TRNG KeyGen, Hedged/Det Sign, pub/sec izolasyonu, `rng_fault` → paralel zeroize → kurtarma | **PASS** |
+| `tb/tb_mldsa87_uart.sv` | Tam Basys 3 USB-UART köprüsü (`PING`, `KEYGEN`, `SIGN`, `VERIFY` geçerli+tamper, `ZEROIZE`, `btnU` panik zeroize) | **PASS** |
 
 ### Hızlı Başlangıç ve Yeniden Üretim
 
