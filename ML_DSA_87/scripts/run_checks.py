@@ -58,6 +58,7 @@ def main():
 
         run([sys.executable, "scripts/gen_twiddle_rom.py", "--check"])
         run([sys.executable, "scripts/gen_unit_vectors.py"])
+        run([sys.executable, "scripts/gen_e2e_vectors.py"])
         run([sys.executable, "tests/test_openssl_oracle.py", *(["--require-oracle"] if a.require_oracle else [])])
 
     tb_dir = P / "tb"
