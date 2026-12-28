@@ -17,7 +17,7 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
  input  wire       out_ready,
  output reg        done,error
 );
- localparam [2:0] WIPE=0,IDLE=1,LOAD=2,FETCH=3,RUN=4,DRAIN=5;
+ localparam [2:0] WIPE=0,IDLE=1,LOAD=2,FETCH=3,RUN=4,DRAIN=5,ROM_RD=6;
  localparam [3:0] COPY=1,SET=2,HASH=3,SAMPLE=4,NTT=5,DOT=6,ADD=7,ENCODE=8,END_OP=9,DECODE=10,SUB=11,COMPARE=12,SELECT=13;
 
  reg  [2:0]  state;
@@ -29,14 +29,16 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
  reg  [12:0] sent,received,wipe_idx;
  reg  [7:0]  diff;
  reg         mismatch;
- reg         sub_phase;
+ reg  [1:0]  sub_phase;
  reg  [11:0] even_buf;
+ reg  [23:0] addsub_buf;
  reg         pending_done,pending_error,job_fault;
 
  wire [59:0] instr;
  mlkem_unified_rom rom(active_operation,pc,instr);
- wire [3:0]  op=instr[59:56],mode=instr[55:52];
- wire [12:0] a=instr[51:39],b=instr[38:26],c=instr[25:13],n=instr[12:0];
+ reg  [59:0] instr_r;
+ wire [3:0]  op=instr_r[59:56],mode=instr_r[55:52];
+ wire [12:0] a=instr_r[51:39],b=instr_r[38:26],c=instr_r[25:13],n=instr_r[12:0];
 
  // First WIPE edge resets children; subsequent edges allow their scrub FSMs to run.
  wire child_rst_n=rst_n && !(state==WIPE && wipe_idx==0);
@@ -175,12 +177,12 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
        b_en_a=1; b_we_a=1; b_addr_a=a; b_din_a=b[7:0];
       end
       ADD,SUB: begin
-       if (!sub_phase) begin
+       if (sub_phase==2'd0) begin
         p_en_a=1; p_addr_a={a[3:0],sent[6:0]};
         p_en_b=1; p_addr_b={b[3:0],sent[6:0]};
-       end else begin
+       end else if (sub_phase==2'd2) begin
         p_en_a=1; p_we_a=1; p_addr_a={c[3:0],sent[6:0]};
-        p_din_a=(op==ADD) ? {sumq_o,sumq_e} : {subq_o,subq_e};
+        p_din_a=addsub_buf;
        end
       end
       COMPARE: begin
@@ -190,7 +192,7 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
        end
       end
       SELECT: begin
-       if (!sub_phase) begin
+       if (sub_phase==2'd0) begin
         b_en_a=1; b_addr_a=a+sent;
         b_en_b=1; b_addr_b=b+sent;
        end else begin
@@ -256,16 +258,16 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
  // Main synchronous FSM (no task-wrapped NBA for clean lint/synthesis).
  always @(posedge clk) begin
   if (!rst_n) begin
-   state<=WIPE; active_operation<=0; pc<=0; sent<=0; received<=0; wipe_idx<=0;
+   state<=WIPE; active_operation<=0; pc<=0; instr_r<=60'd0; sent<=0; received<=0; wipe_idx<=0;
    pending_done<=0; pending_error<=0; job_fault<=0; diff<=0; mismatch<=0;
-   sub_phase<=0; even_buf<=0; done<=0; error<=0;
+   sub_phase<=2'd0; even_buf<=0; addsub_buf<=24'd0; done<=0; error<=0;
   end else begin
    done<=0; error<=0;
    if (abort && state!=IDLE && state!=WIPE) begin
-    state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1; sub_phase<=0; even_buf<=0;
+    state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1; sub_phase<=2'd0; even_buf<=0; addsub_buf<=24'd0; instr_r<=60'd0;
    end else case (state)
     WIPE: begin
-     even_buf<=0; sub_phase<=0;
+     even_buf<=0; addsub_buf<=24'd0; sub_phase<=2'd0; instr_r<=60'd0;
      if (wipe_idx==13'd8191 && ni && ds && ss && hs && cs) begin
       state<=IDLE; done<=pending_done; error<=pending_done&&pending_error;
       pending_done<=0; pending_error<=0; active_operation<=0; pc<=0; sent<=0;
@@ -275,7 +277,7 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
      end
     end
     IDLE: if (start && start_ready) begin
-     active_operation<=operation; sent<=0; received<=0; pc<=0; sub_phase<=0; even_buf<=0;
+     active_operation<=operation; sent<=0; received<=0; pc<=0; sub_phase<=2'd0; even_buf<=0; addsub_buf<=24'd0;
      if (operation==2'd3) begin state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1; end
      else state<=LOAD;
     end
@@ -283,13 +285,17 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
      if (in_last!=(sent==input_final)) begin
       state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1;
      end else if (sent==input_final) begin
-      state<=FETCH; sent<=0;
+      state<=ROM_RD; sent<=0;
      end else begin
       sent<=sent+1'b1;
      end
     end
+    ROM_RD: begin
+     instr_r<=instr;
+     state<=FETCH;
+    end
     FETCH: begin
-     sent<=0; received<=0; job_fault<=0; diff<=0; sub_phase<=0; even_buf<=0;
+     sent<=0; received<=0; job_fault<=0; diff<=0; sub_phase<=2'd0; even_buf<=0; addsub_buf<=24'd0;
      case (op)
       COPY,SET,ADD,SUB,COMPARE,SELECT: state<=RUN;
       NTT: if (ni) state<=RUN;
@@ -302,31 +308,34 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
     end
     RUN: case (op)
      COPY: begin
-      if (next_sent==n) begin pc<=pc+1'b1; state<=FETCH; end
+      if (next_sent==n) begin pc<=pc+1'b1; state<=ROM_RD; end
       else sent<=next_sent;
      end
-     SET: begin pc<=pc+1'b1; state<=FETCH; end
+     SET: begin pc<=pc+1'b1; state<=ROM_RD; end
      ADD,SUB: begin
-      if (!sub_phase) sub_phase<=1'b1;
-      else begin
-       sub_phase<=1'b0;
-       if (sent==13'd127) begin pc<=pc+1'b1; state<=FETCH; end
+      if (sub_phase==2'd0) sub_phase<=2'd1;
+      else if (sub_phase==2'd1) begin
+       addsub_buf<=(op==ADD) ? {sumq_o,sumq_e} : {subq_o,subq_e};
+       sub_phase<=2'd2;
+      end else begin
+       sub_phase<=2'd0;
+       if (sent==13'd127) begin pc<=pc+1'b1; state<=ROM_RD; end
        else sent<=next_sent;
       end
      end
      COMPARE: begin
       diff<=next_diff;
       if (next_sent==n) begin
-       if (mode==4'd1) begin mismatch<=|next_diff; pc<=pc+1'b1; state<=FETCH; end
+       if (mode==4'd1) begin mismatch<=|next_diff; pc<=pc+1'b1; state<=ROM_RD; end
        else if (|next_diff) begin state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1; end
-       else begin pc<=pc+1'b1; state<=FETCH; end
+       else begin pc<=pc+1'b1; state<=ROM_RD; end
       end else sent<=next_sent;
      end
      SELECT: begin
-      if (!sub_phase) sub_phase<=1'b1;
+      if (sub_phase==2'd0) sub_phase<=2'd1;
       else begin
-       sub_phase<=1'b0;
-       if (next_sent==n) begin pc<=pc+1'b1; state<=FETCH; end
+       sub_phase<=2'd0;
+       if (next_sent==n) begin pc<=pc+1'b1; state<=ROM_RD; end
        else sent<=next_sent;
       end
      end
@@ -344,12 +353,12 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
       if (hash_job && hd) begin
        if (job_fault || sent!=n || received!=(mode==1 ? 13'd64 : 13'd32)) begin
         state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1;
-       end else begin pc<=pc+1'b1; state<=FETCH; end
+       end else begin pc<=pc+1'b1; state<=ROM_RD; end
       end
       if (sample_job && sd) begin
        if (job_fault || se || sent!=n || received!=13'd256) begin
         state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1;
-       end else begin pc<=pc+1'b1; state<=FETCH; end
+       end else begin pc<=pc+1'b1; state<=ROM_RD; end
       end
      end
      NTT: begin
@@ -362,7 +371,7 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
       if (nd) begin
        if (job_fault || ne || sent!=13'd256 || received!=13'd256) begin
         state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1;
-       end else begin pc<=pc+1'b1; state<=FETCH; end
+       end else begin pc<=pc+1'b1; state<=ROM_RD; end
       end
      end
      DOT: begin
@@ -375,7 +384,7 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
       if (dd) begin
        if (job_fault || de || sent!=13'd512 || received!=13'd256) begin
         state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1;
-       end else begin pc<=pc+1'b1; state<=FETCH; end
+       end else begin pc<=pc+1'b1; state<=ROM_RD; end
       end
      end
      ENCODE: begin
@@ -387,7 +396,7 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
       if (cd) begin
        if (job_fault || ce || sent!=13'd256 || received!={1'b0,codec_bytes}) begin
         state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1;
-       end else begin pc<=pc+1'b1; state<=FETCH; end
+       end else begin pc<=pc+1'b1; state<=ROM_RD; end
       end
      end
      DECODE: begin
@@ -400,7 +409,7 @@ module mlkem_unified_core #(parameter integer IMPL=1)(
       if (cd) begin
        if (job_fault || (ce && !(active_operation==2'd2 && mode==4'd12 && n==13'd2)) || sent!={1'b0,codec_bytes} || received!=13'd256) begin
         state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1;
-       end else begin pc<=pc+1'b1; state<=FETCH; end
+       end else begin pc<=pc+1'b1; state<=ROM_RD; end
       end
      end
      default: begin state<=WIPE; wipe_idx<=0; pending_done<=1; pending_error<=1; end

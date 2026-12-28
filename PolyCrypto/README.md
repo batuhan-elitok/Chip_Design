@@ -17,7 +17,7 @@
 - **Unified Microcoded Controller (`rtl/mlkem_unified_core.v` + `rtl/mlkem_unified_rom.v`):**
   - One shared physical instance of **Keccak-f[1600]** (`SHA3-256`, `SHA3-512`, `SHAKE128`, `SHAKE256`), **Sampler** (`SampleNTT` + `CBD2`), **NTT/INTT**, **K=4 NTT Dot-Product**, and **Codec** (`Compress/Decompress`, `Encode/Decode`).
   - 392 static 60-bit instructions (`KeyGen: 120`, `Encaps: 125`, `Decaps: 147`).
-  - Constant-schedule Decapsulation with full 1568-byte XOR/OR compare and branchless 32-byte masked implicit rejection (`140,229` cycles for both valid and altered ciphertexts).
+  - Constant-schedule Decapsulation with full 1568-byte XOR/OR compare and branchless 32-byte masked implicit rejection (`228,824` cycles / ~2.29 ms @ 100 MHz for both valid and altered ciphertexts).
 - **Synchronous True Dual-Port BRAM (`rtl/dp_bram_sync.v`):**
   - `bytes_ram`: 8192 × 8-bit TDP BRAM (`2× RAMB36E1`).
   - `polys_ram`: 2048 × 24-bit `{odd, even}` packed TDP BRAM (`1× RAMB36E1 + 1× RAMB18E1`).
@@ -27,17 +27,17 @@
   - Physically separates public outputs (`ek`, `ct` → `pub_out_*`) from secret outputs (`dk`, `ss` → `sec_out_*`, ready to feed an internal AES-256-GCM or ChaCha20-Poly1305 engine directly).
   - Dedicated production entropy port (`rng_valid/ready/data/fault` when `TEST_DETERMINISTIC=0`) and `LOAD_TIMEOUT` watchdog auto-abort/wipe on truncated frames.
 
-### Measured Results (Vivado 2025.2, Basys 3 `xc7a35tcpg236-1` Post-Route)
+### Measured Results (Vivado 2025.2, Basys 3 `xc7a35tcpg236-1` Post-Route @ 100 MHz)
 
 | Metric | Measured Value | Basys 3 Capacity |
 |---|---:|---:|
-| Slice LUTs | **12,428** (12,300 logic + 128 DistRAM) | 20,800 (59.75%) |
-| Slice Flip-Flops | **2,222** (0 latches) | 41,600 (5.34%) |
+| Slice LUTs | **10,942** (10,814 logic + 128 DistRAM) | 20,800 (52.61%) |
+| Slice Flip-Flops | **2,487** (0 latches) | 41,600 (5.98%) |
 | Block RAM Tiles | **5.0** (3× `RAMB36E1` + 4× `RAMB18E1`) | 50 (10.00%) |
 | DSP48E1 | **9** | 90 (10.00%) |
-| Total On-Chip Power | **0.135 W** (0.066 W dynamic) | — |
-| Measured Fmax (unpipelined 3-DSP Barrett) | **35.6 MHz** (`28.08 ns`, WHS `+0.155 ns`) | — |
-| XSim Cycles (`KeyGen / Encaps / Decaps`) | **96,372 / 105,880 / 140,229** | Equal-cycle implicit rejection |
+| Total On-Chip Power (@ 100 MHz) | **0.264 W** (0.195 W dynamic) | — |
+| Post-Route Timing (`10.000 ns` / 100 MHz) | **100 MHz closed** (`WNS +0.336 ns`, `WHS +0.159 ns`, Est. Fmax `~103.5 MHz`) | 0 failing / 8,717 endpoints |
+| XSim Latency (`KeyGen / Encaps / Decaps`) | **140,012 / 167,445 / 228,824 cycles** (`1.40 / 1.67 / 2.29 ms` @ 100 MHz) | Equal-cycle implicit rejection |
 
 Full post-route report: [reports/fpga_basys3_mlkem1024_postroute.txt](reports/fpga_basys3_mlkem1024_postroute.txt).
 
@@ -77,7 +77,7 @@ python scripts/run_checks.py --rtl-only --bench tb_secure_wrapper
 #### 2. Out-of-Context Synthesis & Place-and-Route (Vivado)
 
 ```bash
-vivado -mode batch -source scripts/synth_mlkem1024.tcl -tclargs xc7a35tcpg236-1 20.0
+vivado -mode batch -source scripts/synth_mlkem1024.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
 
 > **Security Notice:** This core is an active engineering prototype. Physical side-channel hardening (DPA/EM masking), certified TRNG integration, and formal FIPS 203/ACVP lab certification are required before production deployment with real keys.
@@ -97,7 +97,7 @@ vivado -mode batch -source scripts/synth_mlkem1024.tcl -tclargs xc7a35tcpg236-1 
 - **Birleşik Mikro-Kodlu Kontrolcü (`rtl/mlkem_unified_core.v` + `rtl/mlkem_unified_rom.v`):**
   - 5 temel hesaplama motorunu tek fiziksel örnekte paylaşır: **Keccak-f[1600]** (`SHA3-256/512`, `SHAKE128/256`), **Sampler** (`SampleNTT` + `CBD2`), **NTT/INTT**, **K=4 NTT Dot-Product** ve **Codec** (`Compress/Decompress`, `Encode/Decode`).
   - 392 adet 60-bit statik mikro-komut (`KeyGen: 120`, `Encaps: 125`, `Decaps: 147`).
-  - Sabit zamanlamalı Decapsulation: tam 1568 byte erken çıkışsız XOR/OR karşılaştırma ve dallanmasız 32 byte maskeli *implicit rejection* (geçerli ve kurcalanmış ciphertext için birebir aynı **`140.229` clock**).
+  - Sabit zamanlamalı Decapsulation: tam 1568 byte erken çıkışsız XOR/OR karşılaştırma ve dallanmasız 32 byte maskeli *implicit rejection* (geçerli ve kurcalanmış ciphertext için birebir aynı **`228.824` clock** / ~2,29 ms @ 100 MHz).
 - **Senkron True Dual-Port BRAM (`rtl/dp_bram_sync.v`):**
   - `bytes_ram`: 8192 × 8-bit TDP BRAM (`2× RAMB36E1`).
   - `polys_ram`: 2048 × 24-bit `{tek, çift}` paketli TDP BRAM (`1× RAMB36E1 + 1× RAMB18E1`).
@@ -107,17 +107,17 @@ vivado -mode batch -source scripts/synth_mlkem1024.tcl -tclargs xc7a35tcpg236-1 
   - Açık çıktılar (`ek`, `ct` → `pub_out_*`) ile gizli çıktıları (`dk`, `ss` → `sec_out_*`) fiziksel olarak ayırır; `sec_out_*` hattı dahili **AES-256-GCM** veya **ChaCha20-Poly1305** motorlarına doğrudan bağlanmaya hazırdır.
   - Üretim modu entropi arayüzü (`TEST_DETERMINISTIC=0` iken `rng_valid/ready/data/fault`) ve eksik/kesik çerçeve kilitlenmesini önleyen `LOAD_TIMEOUT` watchdog otomatik silme mekanizması.
 
-### Ölçülen Sonuçlar (Vivado 2025.2, Basys 3 `xc7a35tcpg236-1` Post-Route)
+### Ölçülen Sonuçlar (Vivado 2025.2, Basys 3 `xc7a35tcpg236-1` Post-Route @ 100 MHz)
 
 | Metrik | Ölçülen Değer | Basys 3 Kapasitesi |
 |---|---:|---:|
-| Slice LUT | **12.428** (12.300 logic + 128 DistRAM) | 20.800 (%59,75) |
-| Slice Flip-Flop | **2.222** (0 latch) | 41.600 (%5,34) |
+| Slice LUT | **10.942** (10.814 logic + 128 DistRAM) | 20.800 (%52,61) |
+| Slice Flip-Flop | **2.487** (0 latch) | 41.600 (%5,98) |
 | Block RAM Tile | **5,0** (3× `RAMB36E1` + 4× `RAMB18E1`) | 50 (%10,00) |
 | DSP48E1 | **9** | 90 (%10,00) |
-| Toplam Çip İçi Güç | **0,135 W** (0,066 W dinamik) | — |
-| Ölçülen Fmax (pipelining öncesi 3-DSP Barrett) | **35,6 MHz** (`28,08 ns`, WHS `+0,155 ns`) | — |
-| XSim Süreleri (`KeyGen / Encaps / Decaps`) | **96.372 / 105.880 / 140.229 clock** | Birebir eşit cycle implicit rejection |
+| Toplam Çip İçi Güç (@ 100 MHz) | **0,264 W** (0,195 W dinamik) | — |
+| Post-Route Zamanlama (`10,000 ns` / 100 MHz) | **100 MHz kapalı** (`WNS +0,336 ns`, `WHS +0,159 ns`, Tahmini Fmax `~103,5 MHz`) | 0 ihlal / 8.717 uç nokta |
+| XSim Süreleri (`KeyGen / Encaps / Decaps`) | **140.012 / 167.445 / 228.824 clock** (`1,40 / 1,67 / 2,29 ms` @ 100 MHz) | Birebir eşit cycle implicit rejection |
 
 Tam Post-Route raporu: [reports/fpga_basys3_mlkem1024_postroute.txt](reports/fpga_basys3_mlkem1024_postroute.txt).
 
@@ -157,7 +157,7 @@ python scripts/run_checks.py --rtl-only --bench tb_secure_wrapper
 #### 2. Vivado Out-of-Context Sentez ve Place & Route (Basys 3)
 
 ```bash
-vivado -mode batch -source scripts/synth_mlkem1024.tcl -tclargs xc7a35tcpg236-1 20.0
+vivado -mode batch -source scripts/synth_mlkem1024.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
 
 > **Güvenlik Notu:** Bu çekirdek aktif bir mühendislik prototipidir. Gerçek üretim anahtarlarıyla kullanılmadan önce fiziksel yan kanal koruması (DPA/EM maskeleme), onaylı TRNG entegrasyonu ve resmi laboratuvar sertifikasyonu tamamlanmalıdır.

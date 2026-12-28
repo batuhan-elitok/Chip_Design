@@ -9,7 +9,7 @@
 
 ### Overview
 
-**PQC_Hybrid_CNSA2** integrates our verified **PolyCrypto** NIST FIPS 203 **ML-KEM-1024** post-quantum key encapsulation core (unmodified) with our compact NIST FIPS 197 / SP 800-38D **AES-256-GCM** authenticated encryption core into a single **CNSA 2.0-aligned** FPGA hardware system (`rtl/pqc_cnsa2_hybrid_top.v`). The complete hybrid system fits comfortably on a single **Basys 3 (`xc7a35tcpg236-1`)** FPGA at **71.06% LUT utilization (14,780 / 20,800 LUTs)**, **0 latches**, **0 DRC errors**, and closes post-route timing cleanly in **AMD Vivado 2025.2**.
+**PQC_Hybrid_CNSA2** integrates our verified **PolyCrypto** NIST FIPS 203 **ML-KEM-1024** post-quantum key encapsulation core with our compact NIST FIPS 197 / SP 800-38D **AES-256-GCM** authenticated encryption core into a single **CNSA 2.0-aligned** FPGA hardware system (`rtl/pqc_cnsa2_hybrid_top.v`). The complete hybrid system fits comfortably on a single **Basys 3 (`xc7a35tcpg236-1`)** FPGA at **64.02% LUT utilization (13,316 / 20,800 LUTs)**, **0 latches**, **0 DRC errors**, and closes post-route timing cleanly at a unified **100.0 MHz** clock (`WNS = +0.266 ns`, Est. Fmax `~102.7 MHz`) in **AMD Vivado 2025.2**.
 
 ### Architecture & Hardware Secret Isolation
 
@@ -31,30 +31,30 @@ flowchart LR
   - Any KEM `abort` or `error` (`timeout_fault` / `entropy_fault`) immediately wipes partial key bytes in `key_stream_loader`.
   - **`sys_zeroize`** simultaneously clears all AES-256-GCM key/subkey/GHASH/AES/Tag registers and triggers `mlkem_secure_wrapper` abort + parallel BRAM/leaf scrub if active.
 
-### Measured Basys 3 Post-Route Results (Vivado 2025.2, `xc7a35tcpg236-1`)
+### Measured Basys 3 Post-Route Results (Vivado 2025.2, `xc7a35tcpg236-1` @ 100 MHz)
 
 | Module / Metric | Slice LUTs | Slice FFs | Latches | BRAM Tiles | DSP48E1 |
 |---|---:|---:|---:|---:|---:|
-| `u_mlkem` (`PolyCrypto` ML-KEM-1024) | 12,433 | 2,279 | 0 | 4.5 | 9 |
-| `u_aes_gcm` (`AES-256-GCM`) | 2,348 | 3,046 | 0 | 5.0 | 0 |
+| `u_mlkem` (`PolyCrypto` ML-KEM-1024) | 10,981 | 2,506 | 0 | 5.0 | 9 |
+| `u_aes_gcm` (`AES-256-GCM`) | 2,335 | 3,046 | 0 | 4.5 | 0 |
 | `pqc_cnsa2_hybrid_top` glue | 0 | 3 | 0 | — | 0 |
-| **Total Hybrid System** | **14,780 / 20,800 (71.06%)** | **5,328 / 41,600 (12.81%)** | **0** | **9.5 / 50 (19.00%)** | **9 / 90 (10.00%)** |
+| **Total Hybrid System** | **13,316 / 20,800 (64.02%)** | **5,555 / 41,600 (13.35%)** | **0** | **9.5 / 50 (19.00%)** | **9 / 90 (10.00%)** |
 
-- **Timing (`30.000 ns` / 33.33 MHz):** `WNS = +0.142 ns`, `WHS = +0.098 ns`, `TNS = 0.000 ns` (Fmax ~33.49 MHz; critical path inside untouched `PolyCrypto` unpipelined 3-DSP Barrett datapath; `AES-256-GCM` runs standalone at 112.22 MHz).
-- **Power & DRC:** **0.149 W** total on-chip power (`0.080 W` dynamic), **0 DRC errors**.
+- **Timing (`10.000 ns` / 100.0 MHz):** `WNS = +0.266 ns`, `WHS = +0.098 ns`, `TNS = 0.000 ns` (0 failing / 15,178 endpoints; Est. Fmax `~102.7 MHz` — single unified 100 MHz clock domain with zero CDC).
+- **Power & DRC:** **0.258 W** total on-chip power (`0.189 W` dynamic), **0 DRC errors**.
 - Full report: [reports/fpga_basys3_hybrid_cnsa2_postroute.txt](reports/fpga_basys3_hybrid_cnsa2_postroute.txt).
 
 ### End-to-End XSim Verification (`tb/tb_pqc_cnsa2_hybrid.sv`)
 
 Verified against live **OpenSSL 3.5.4** (`ML-KEM-1024` + `AES-256-GCM`) golden vectors in Vivado 2025.2 XSim:
 
-1. **Party A KeyGen:** `ek=1568 B`, `dk=3168 B`, `gcm_key_loaded=0` (`96,372` cycles).
-2. **Party B Encaps(`ek`):** `ss_B` flows strictly internally to AES-256-GCM (`dk_out_valid` never asserts), `ct=1568 B` (`105,880` cycles).
+1. **Party A KeyGen:** `ek=1568 B`, `dk=3168 B`, `gcm_key_loaded=0` (`140,012` cycles / ~1.40 ms @ 100 MHz).
+2. **Party B Encaps(`ek`):** `ss_B` flows strictly internally to AES-256-GCM (`dk_out_valid` never asserts), `ct=1568 B` (`167,445` cycles / ~1.67 ms @ 100 MHz).
 3. **Party B AES-256-GCM Encrypt:** 22 B AAD + 53 B plaintext → ciphertext & 128-bit Tag match OpenSSL 3.5.4 bit-for-bit.
 4. **Session `sys_zeroize`:** Wipes `key_reg`, `key_stream_loader.key_out`, `H`, GHASH & Tag registers.
-5. **Party A Decaps(`dk`, `ct`):** `ss_A` flows strictly internally to AES-256-GCM, zero external outputs (`140,229` cycles).
+5. **Party A Decaps(`dk`, `ct`):** `ss_A` flows strictly internally to AES-256-GCM, zero external outputs (`228,824` cycles / ~2.29 ms @ 100 MHz).
 6. **Party A AES-256-GCM Decrypt (Valid):** Plaintext recovered 100%, `auth_ok=1, auth_fail=0`.
-7. **All 4 Tamper Rejections:** 1-bit flip in GCM Ciphertext, Tag, AAD, and ML-KEM `ct` (constant-time `140,229`-cycle implicit rejection `ss_bad` → GCM `auth_fail=1`) all rejected!
+7. **All 4 Tamper Rejections:** 1-bit flip in GCM Ciphertext, Tag, AAD, and ML-KEM `ct` (constant-time `228,824`-cycle implicit rejection `ss_bad` → GCM `auth_fail=1`) all rejected!
 
 ### Repository Layout
 
@@ -83,7 +83,7 @@ python scripts/run_checks.py --require-rtl
 #### 2. Basys 3 Out-of-Context Synthesis & Place-and-Route
 
 ```bash
-vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg236-1 30.0
+vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
 
 > A ready-to-use `ubuntu-latest` GitHub Actions CI template is provided at [docs/ci_template.yml](docs/ci_template.yml).
@@ -95,7 +95,7 @@ vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg23
 
 ### Genel Bakış
 
-**PQC_Hybrid_CNSA2**, doğrulanmış **PolyCrypto** (`ML-KEM-1024`, koduna dokunulmadan) kuantum-sonrası anahtar kapsülleme çekirdeği ile kompakt **AES-256-GCM** kimlik doğrulamalı şifreleme çekirdeğini tek bir **CNSA 2.0** donanım sisteminde (`rtl/pqc_cnsa2_hybrid_top.v`) birleştirir. Birleşik sistem tek bir **Basys 3 (`xc7a35tcpg236-1`)** FPGA üzerine **14.780 / 20.800 LUT (%71,06)**, **5.328 FF (0 latch)**, **9,5 BRAM** ve **9 DSP** ile rahatça sığar ve **AMD Vivado 2025.2** Post-Route doğrulamasından sıfır hata ile geçer.
+**PQC_Hybrid_CNSA2**, doğrulanmış **PolyCrypto** (`ML-KEM-1024`) kuantum-sonrası anahtar kapsülleme çekirdeği ile kompakt **AES-256-GCM** kimlik doğrulamalı şifreleme çekirdeğini tek bir **CNSA 2.0** donanım sisteminde (`rtl/pqc_cnsa2_hybrid_top.v`) birleştirir. Birleşik sistem tek bir **Basys 3 (`xc7a35tcpg236-1`)** FPGA üzerine **13.316 / 20.800 LUT (%64,02)**, **5.555 FF (0 latch)**, **9,5 BRAM** ve **9 DSP** ile rahatça sığar ve **AMD Vivado 2025.2** Post-Route doğrulamasında tek ortak **100,0 MHz** saat domain'inde (`WNS = +0,266 ns`, ~102,7 MHz Fmax) sıfır ihlalle kapanır.
 
 ### Mimari ve Donanım Gizlilik İzolasyonu
 
@@ -105,29 +105,29 @@ vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg23
   - Herhangi bir KEM `abort` veya `error` (`timeout_fault` / `entropy_fault`) durumunda `key_stream_loader` içindeki kısmi anahtar baytları anında sıfırlanır.
   - **`sys_zeroize`** hem tüm `AES-256-GCM` anahtar/alt-anahtar/GHASH/AES/Tag kayıtlarını tek çevrimde temizler hem de aktifse `mlkem_secure_wrapper` BRAM/yaprak temizliğini tetikler.
 
-### Ölçülen Basys 3 Post-Route Sonuçları (Vivado 2025.2, `xc7a35tcpg236-1`)
+### Ölçülen Basys 3 Post-Route Sonuçları (Vivado 2025.2, `xc7a35tcpg236-1` @ 100 MHz)
 
 | Modül / Metrik | Slice LUT | Slice FF | Latch | BRAM Tile | DSP48E1 |
 |---|---:|---:|---:|---:|---:|
-| `u_mlkem` (`PolyCrypto` ML-KEM-1024) | 12.433 | 2.279 | 0 | 4,5 | 9 |
-| `u_aes_gcm` (`AES-256-GCM`) | 2.348 | 3.046 | 0 | 5,0 | 0 |
+| `u_mlkem` (`PolyCrypto` ML-KEM-1024) | 10.981 | 2.506 | 0 | 5,0 | 9 |
+| `u_aes_gcm` (`AES-256-GCM`) | 2.335 | 3.046 | 0 | 4,5 | 0 |
 | `pqc_cnsa2_hybrid_top` bağlantı mantığı | 0 | 3 | 0 | — | 0 |
-| **Toplam Hibrit Sistem** | **14.780 / 20.800 (%71,06)** | **5.328 / 41.600 (%12,81)** | **0** | **9,5 / 50 (%19,00)** | **9 / 90 (%10,00)** |
+| **Toplam Hibrit Sistem** | **13.316 / 20.800 (%64,02)** | **5.555 / 41.600 (%13,35)** | **0** | **9,5 / 50 (%19,00)** | **9 / 90 (%10,00)** |
 
-- **Timing (`30,000 ns` / 33,33 MHz):** `WNS = +0,142 ns`, `WHS = +0,098 ns`, `TNS = 0,000 ns` (Fmax ~33,49 MHz; kritik yol dokunulmayan `PolyCrypto` 3-DSP Barrett veri yolundadır; `AES-256-GCM` tek başına 112,22 MHz'de çalışır).
-- **Güç ve DRC:** **0,149 W** toplam çip içi güç (`0,080 W` dinamik), **0 DRC hatası**.
+- **Timing (`10,000 ns` / 100,0 MHz):** `WNS = +0,266 ns`, `WHS = +0,098 ns`, `TNS = 0,000 ns` (0 ihlal / 15.178 uç nokta; Tahmini Fmax `~102,7 MHz` — CDC gerektirmeyen tek 100 MHz saat).
+- **Güç ve DRC:** **0,258 W** toplam çip içi güç (`0,189 W` dinamik), **0 DRC hatası**.
 - Tam rapor: [reports/fpga_basys3_hybrid_cnsa2_postroute.txt](reports/fpga_basys3_hybrid_cnsa2_postroute.txt).
 
 ### Uçtan Uca XSim Doğrulaması (`tb/tb_pqc_cnsa2_hybrid.sv`)
 
 Canlı **OpenSSL 3.5.4** (`ML-KEM-1024` + `AES-256-GCM`) altın vektörleriyle Vivado 2025.2 XSim üzerinde **7/7 PASS**:
-1. **A Tarafı KeyGen:** `ek=1568 B`, `dk=3168 B`, `gcm_key_loaded=0` (`96.372` clock).
-2. **B Tarafı Encaps(`ek`):** `ss_B` dışa sızmadan doğrudan `AES-256-GCM`'e akar, `ct=1568 B` (`105.880` clock).
+1. **A Tarafı KeyGen:** `ek=1568 B`, `dk=3168 B`, `gcm_key_loaded=0` (`140.012` clock / ~1,40 ms @ 100 MHz).
+2. **B Tarafı Encaps(`ek`):** `ss_B` dışa sızmadan doğrudan `AES-256-GCM`'e akar, `ct=1568 B` (`167.445` clock / ~1,67 ms @ 100 MHz).
 3. **B Tarafı AES-256-GCM Encrypt:** 22 B AAD + 53 B düz metin → OpenSSL 3.5.4 ile bit-bit eşleşen ciphertext & 128-bit Tag.
 4. **`sys_zeroize`:** İçsel `ss_B`, `key_reg`, `H`, GHASH ve Tag kayıtları sıfırlanır.
-5. **A Tarafı Decaps(`dk`, `ct`):** `ss_A` doğrudan `AES-256-GCM`'e akar, sıfır dış çıkış (`140.229` clock).
+5. **A Tarafı Decaps(`dk`, `ct`):** `ss_A` doğrudan `AES-256-GCM`'e akar, sıfır dış çıkış (`228.824` clock / ~2,29 ms @ 100 MHz).
 6. **A Tarafı AES-256-GCM Decrypt (Geçerli):** Düz metin %100 geri kazanılır, `auth_ok=1, auth_fail=0`.
-7. **4 Kurcalama Testi:** GCM Ciphertext, Tag, AAD ve ML-KEM `ct` (sabit zamanlı `140.229` clock implicit rejection `ss_bad` → GCM `auth_fail=1`) tamamı reddedilir.
+7. **4 Kurcalama Testi:** GCM Ciphertext, Tag, AAD ve ML-KEM `ct` (sabit zamanlı `228.824` clock implicit rejection `ss_bad` → GCM `auth_fail=1`) tamamı reddedilir.
 
 ### Klasör Yapısı
 
@@ -156,7 +156,7 @@ python scripts/run_checks.py --require-rtl
 #### 2. Basys 3 OOC Sentez ve Place & Route
 
 ```bash
-vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg236-1 30.0
+vivado -mode batch -source scripts/synth_hybrid_basys3.tcl -tclargs xc7a35tcpg236-1 10.0
 ```
 
 > Hazır `ubuntu-latest` GitHub Actions CI şablonu [docs/ci_template.yml](docs/ci_template.yml) dosyasında yer alır.

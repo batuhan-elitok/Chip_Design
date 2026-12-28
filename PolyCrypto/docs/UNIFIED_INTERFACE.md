@@ -3,8 +3,8 @@
 Verified **NIST FIPS 203 ML-KEM-1024** (`K=4, d_u=11, d_v=5`, CNSA 2.0 / NIST Level 5) unified BRAM hardware engine (`mlkem_unified_core`) and system security wrapper (`mlkem_secure_wrapper`).
 
 - **Simulation:** 10/10 Vivado 2025.2 XSim testbenches PASS, OpenSSL 3.5.4 byte-exact cross-verification PASS, ACVP conformance PASS.
-- **FPGA Post-Route (Basys 3 `xc7a35tcpg236-1`):** `12,428 LUTs (59.75%)`, `2,222 FFs (5.34%)`, `5.0 BRAMs (10.0%)`, `9 DSP48E1 (10.0%)`, `0.135 W`, `~35.6 MHz` Fmax (unpipelined 3-DSP Barrett critical path).
-- **Hybrid Integration:** Coupled directly to [`AES-256-GCM`](../../AES-256-GCM) inside [`PQC_Hybrid_CNSA2`](../../PQC_Hybrid_CNSA2) over an isolated internal 256-bit secret key channel (`14,780 LUTs / 71.06%` on Basys 3).
+- **FPGA Post-Route (Basys 3 `xc7a35tcpg236-1`):** `10,942 LUTs (52.61%)`, `2,487 FFs (5.98%)`, `5.0 BRAMs (10.0%)`, `9 DSP48E1 (10.0%)`, `0.264 W`, **100.0 MHz closed** (`WNS +0.336 ns`, Est. Fmax `~103.5 MHz`).
+- **Hybrid Integration:** Coupled directly to [`AES-256-GCM`](../../AES-256-GCM) inside [`PQC_Hybrid_CNSA2`](../../PQC_Hybrid_CNSA2) over an isolated internal 256-bit secret key channel (`13,316 LUTs / 64.02%`, **100.0 MHz closed** on Basys 3).
 
 > Note: No independent side-channel (DPA/EM) certification or onboard physical TRNG is claimed; production deployment requires connecting a validated DRBG/TRNG to `mlkem_secure_wrapper`'s `rng_*` port (`TEST_DETERMINISTIC=0`).
 
@@ -14,14 +14,14 @@ Top: `mlkem_unified_core` (`IMPL=1`, Barrett reduction). Accepts `start` only wh
 
 | `operation` | Mode | Input Stream | Bytes In | Output Stream | Bytes Out | Verified Latency (XSim) |
 |---|---|---|---:|---|---:|---:|
-| `0` | KeyGen | `d \|\| z` | 64 | `ek \|\| dk` | 4,736 (`1568 + 3168`) | 96,372 cycles |
-| `1` | Encaps | `ek \|\| m` | 1,600 (`1568 + 32`) | `ss \|\| ct` | 1,600 (`32 + 1568`) | 105,880 cycles |
-| `2` | Decaps | `dk \|\| ct` | 4,736 (`3168 + 1568`) | `ss` | 32 | 140,229 cycles (valid & altered equal) |
+| `0` | KeyGen | `d \|\| z` | 64 | `ek \|\| dk` | 4,736 (`1568 + 3168`) | 140,012 cycles (~1.40 ms @ 100 MHz) |
+| `1` | Encaps | `ek \|\| m` | 1,600 (`1568 + 32`) | `ss \|\| ct` | 1,600 (`32 + 1568`) | 167,445 cycles (~1.67 ms @ 100 MHz) |
+| `2` | Decaps | `dk \|\| ct` | 4,736 (`3168 + 1568`) | `ss` | 32 | 228,824 cycles (~2.29 ms, valid & altered equal) |
 | `3` | Invalid | — | 0 | none | 0 | Error after wipe |
 
 - All transfers occur on rising edge with `valid && ready`. `in_last` must assert only on the exact final accepted input byte; early or missing `in_last` enters error + full wipe.
 - `done` / `error` are single-cycle terminal pulses asserted **after** parent and leaf memory wipe completes.
-- Decaps implicit rejection executes the full 1,568-byte ciphertext comparison and 32-byte constant-schedule selection with identical cycle count (`140,229` cycles) for valid and altered ciphertexts; no mismatch flag is exposed.
+- Decaps implicit rejection executes the full 1,568-byte ciphertext comparison and 32-byte constant-schedule selection with identical cycle count (`228,824` cycles) for valid and altered ciphertexts; no mismatch flag is exposed.
 
 ## 2. Security Wrapper Interface (`mlkem_secure_wrapper`)
 

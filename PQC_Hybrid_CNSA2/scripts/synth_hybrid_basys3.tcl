@@ -31,6 +31,7 @@ report_timing_summary -file [file join $dir timing_synth.rpt]
 
 opt_design
 place_design
+phys_opt_design
 route_design
 report_drc -file [file join $dir drc_route.rpt]
 report_utilization -file [file join $dir util_route.rpt]

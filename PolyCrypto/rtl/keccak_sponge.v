@@ -1,65 +1,154 @@
 `timescale 1ns/1ps
+`default_nettype none
 // SHA3-256/512, SHAKE128/256. Byte stream, explicit 32-bit byte lengths.
+// Uses 64-bit lane-buffered absorb and squeeze to eliminate 1600-bit dynamic byte muxing
+// while preserving exact cycle-for-cycle compatibility with the byte-stream interface.
 module keccak_sponge(
- input wire clk,rst_n,start, input wire [1:0] mode,
- input wire [31:0] msg_len,xof_len, output wire start_ready,busy,
- input wire in_valid, input wire [7:0] in_data, output wire in_ready,
- output wire out_valid, output wire [7:0] out_data, input wire out_ready,
- output reg done
+ input  wire        clk,rst_n,start,
+ input  wire [1:0]  mode,
+ input  wire [31:0] msg_len,xof_len,
+ output wire        start_ready,busy,
+ input  wire        in_valid,
+ input  wire [7:0]  in_data,
+ output wire        in_ready,
+ output wire        out_valid,
+ output wire [7:0]  out_data,
+ input  wire        out_ready,
+ output reg         done
 );
- localparam IDLE=0,ABSORB=1,PAD=2,PERM=3,SQUEEZE=4;
- reg [2:0] state,resume;
- reg [1599:0] s; wire [1599:0] next_s;
- reg [7:0] pos,rate,suffix; reg [4:0] round_idx;
- reg [31:0] left_in,left_out;
- integer pad_i;
- wire [7:0] last_pos=rate-8'd1;
+ localparam [2:0] IDLE=0,ABSORB=1,PAD=2,PERM=3,SQUEEZE=4;
+ reg  [2:0]    state,resume;
+ reg  [1599:0] s;
+ wire [1599:0] next_s;
+ reg  [63:0]   abuf,sbuf;
+ reg  [7:0]    pos,rate,suffix;
+ reg  [4:0]    round_idx;
+ reg  [31:0]   left_in,left_out;
+
+ wire [7:0] last_pos  = rate - 8'd1;
+ wire [4:0] lane_idx  = pos[7:3];
+ wire [2:0] byte_idx  = pos[2:0];
+ wire [4:0] last_lane = last_pos[7:3];
+
+ function [63:0] lane_read;
+  input [1599:0] st;
+  input [4:0]    li;
+  begin
+   case (li)
+    5'd0:  lane_read = st[  0 +: 64];
+    5'd1:  lane_read = st[ 64 +: 64];
+    5'd2:  lane_read = st[128 +: 64];
+    5'd3:  lane_read = st[192 +: 64];
+    5'd4:  lane_read = st[256 +: 64];
+    5'd5:  lane_read = st[320 +: 64];
+    5'd6:  lane_read = st[384 +: 64];
+    5'd7:  lane_read = st[448 +: 64];
+    5'd8:  lane_read = st[512 +: 64];
+    5'd9:  lane_read = st[576 +: 64];
+    5'd10: lane_read = st[640 +: 64];
+    5'd11: lane_read = st[704 +: 64];
+    5'd12: lane_read = st[768 +: 64];
+    5'd13: lane_read = st[832 +: 64];
+    5'd14: lane_read = st[896 +: 64];
+    5'd15: lane_read = st[960 +: 64];
+    5'd16: lane_read = st[1024 +: 64];
+    5'd17: lane_read = st[1088 +: 64];
+    5'd18: lane_read = st[1152 +: 64];
+    5'd19: lane_read = st[1216 +: 64];
+    5'd20: lane_read = st[1280 +: 64];
+    default: lane_read = 64'd0;
+   endcase
+  end
+ endfunction
+
+ wire [63:0] abuf_next = abuf | ({56'd0, in_data} << {byte_idx, 3'd0});
+ wire [63:0] pad_word  = abuf ^ ({56'd0, suffix}  << {byte_idx, 3'd0});
+ wire [63:0] sbuf_next = lane_read(s, lane_idx + 5'd1);
+ integer li;
+
  keccak_round kr(s,round_idx,next_s);
- assign start_ready=state==IDLE;assign busy=state!=IDLE;
- assign in_ready=state==ABSORB;assign out_valid=state==SQUEEZE;
- assign out_data=out_valid?s[8*pos +: 8]:8'd0;
- always @(posedge clk)begin
-  if(!rst_n)begin state<=IDLE;resume<=IDLE;s<=0;pos<=0;rate<=0;suffix<=0;round_idx<=0;left_in<=0;left_out<=0;done<=0;end
-  else begin done<=0;
-   case(state)
-    IDLE:if(start)begin
-     s<=0;pos<=0;left_in<=msg_len;
-     case(mode)
-      0:begin rate<=136;suffix<=6;left_out<=32;end
-      1:begin rate<=72;suffix<=6;left_out<=64;end
-      2:begin rate<=168;suffix<=31;left_out<=xof_len;end
-      3:begin rate<=136;suffix<=31;left_out<=xof_len;end
+
+ assign start_ready = (state == IDLE);
+ assign busy        = (state != IDLE);
+ assign in_ready    = (state == ABSORB);
+ assign out_valid   = (state == SQUEEZE);
+ assign out_data    = out_valid ? sbuf[{byte_idx, 3'd0} +: 8] : 8'd0;
+
+ always @(posedge clk) begin
+  if (!rst_n) begin
+   state<=IDLE; resume<=IDLE; s<=1600'd0; abuf<=64'd0; sbuf<=64'd0;
+   pos<=8'd0; rate<=8'd0; suffix<=8'd0; round_idx<=5'd0;
+   left_in<=32'd0; left_out<=32'd0; done<=1'b0;
+  end else begin
+   done <= 1'b0;
+   case (state)
+    IDLE: if (start) begin
+     s<=1600'd0; abuf<=64'd0; sbuf<=64'd0; pos<=8'd0; left_in<=msg_len;
+     case (mode)
+      2'd0: begin rate<=8'd136; suffix<=8'd6;  left_out<=32'd32; end
+      2'd1: begin rate<=8'd72;  suffix<=8'd6;  left_out<=32'd64; end
+      2'd2: begin rate<=8'd168; suffix<=8'd31; left_out<=xof_len; end
+      2'd3: begin rate<=8'd136; suffix<=8'd31; left_out<=xof_len; end
      endcase
-     state<=msg_len==0?PAD:ABSORB;
+     state <= (msg_len == 32'd0) ? PAD : ABSORB;
     end
-    ABSORB:if(in_valid)begin
-     s[8*pos +: 8]<=s[8*pos +: 8]^in_data;left_in<=left_in-1'b1;
-     if(pos==rate-1)begin pos<=0;round_idx<=0;state<=PERM;resume<=left_in==1?PAD:ABSORB;end
-     else begin pos<=pos+1'b1;if(left_in==1)state<=PAD;end
-    end
-    PAD:begin
-     // Constant slices after loop unrolling; same-byte suffix and final bit combine.
-     for(pad_i=0;pad_i<200;pad_i=pad_i+1) begin
-      if(pos==pad_i[7:0]) s[8*pad_i +: 8]<=s[8*pad_i +: 8]^suffix^((pad_i[7:0]==last_pos)?8'h80:8'h00);
-      else if(pad_i[7:0]==last_pos) s[8*pad_i +: 8]<=s[8*pad_i +: 8]^8'h80;
+    ABSORB: if (in_valid) begin
+     left_in <= left_in - 32'd1;
+     if (byte_idx == 3'd7) begin
+      for (li = 0; li < 21; li = li + 1) begin
+       if (lane_idx == li[4:0])
+        s[64*li +: 64] <= s[64*li +: 64] ^ abuf_next;
+      end
+      abuf <= 64'd0;
+     end else begin
+      abuf <= abuf_next;
      end
-     pos<=0;round_idx<=0;state<=PERM;resume<=SQUEEZE;
+     if (pos == last_pos) begin
+      pos <= 8'd0; round_idx <= 5'd0; state <= PERM;
+      resume <= (left_in == 32'd1) ? PAD : ABSORB;
+     end else begin
+      pos <= pos + 8'd1;
+      if (left_in == 32'd1) state <= PAD;
+     end
     end
-    PERM:begin
-     s<=next_s;
-     if(round_idx==23)begin
-      if(resume==SQUEEZE && left_out==0)begin state<=IDLE;done<=1;s<=0;end
-      else state<=resume;
-     end else round_idx<=round_idx+1'b1;
+    PAD: begin
+     for (li = 0; li < 21; li = li + 1) begin
+      if (lane_idx == li[4:0] && last_lane == li[4:0])
+       s[64*li +: 64] <= s[64*li +: 64] ^ pad_word ^ 64'h8000_0000_0000_0000;
+      else if (lane_idx == li[4:0])
+       s[64*li +: 64] <= s[64*li +: 64] ^ pad_word;
+      else if (last_lane == li[4:0])
+       s[64*li +: 64] <= s[64*li +: 64] ^ 64'h8000_0000_0000_0000;
+     end
+     abuf <= 64'd0; pos <= 8'd0; round_idx <= 5'd0; state <= PERM; resume <= SQUEEZE;
     end
-    SQUEEZE:if(out_ready)begin
-     left_out<=left_out-1'b1;
-     if(left_out==1)begin state<=IDLE;done<=1;s<=0;pos<=0;end
-     else if(pos==rate-1)begin pos<=0;round_idx<=0;state<=PERM;resume<=SQUEEZE;end
-     else pos<=pos+1'b1;
+    PERM: begin
+     s <= next_s;
+     if (round_idx == 5'd23) begin
+      if (resume == SQUEEZE && left_out == 32'd0) begin
+       state <= IDLE; done <= 1'b1; s <= 1600'd0; abuf <= 64'd0; sbuf <= 64'd0;
+      end else begin
+       state <= resume;
+       if (resume == SQUEEZE) sbuf <= next_s[63:0];
+      end
+     end else begin
+      round_idx <= round_idx + 5'd1;
+     end
     end
-    default:begin state<=IDLE;s<=0;end
+    SQUEEZE: if (out_ready) begin
+     left_out <= left_out - 32'd1;
+     if (left_out == 32'd1) begin
+      state <= IDLE; done <= 1'b1; s <= 1600'd0; abuf <= 64'd0; sbuf <= 64'd0; pos <= 8'd0;
+     end else if (pos == last_pos) begin
+      pos <= 8'd0; round_idx <= 5'd0; state <= PERM; resume <= SQUEEZE;
+     end else begin
+      pos <= pos + 8'd1;
+      if (byte_idx == 3'd7) sbuf <= sbuf_next;
+     end
+    end
+    default: begin state <= IDLE; s <= 1600'd0; abuf <= 64'd0; sbuf <= 64'd0; end
    endcase
   end
  end
 endmodule
+`default_nettype wire

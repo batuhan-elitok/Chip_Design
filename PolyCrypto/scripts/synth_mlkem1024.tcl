@@ -25,6 +25,7 @@ report_timing_summary -file $dir/timing_synth.rpt
 
 opt_design
 place_design
+phys_opt_design
 route_design
 report_utilization -file $dir/util_route.rpt
 report_timing_summary -file $dir/timing_route.rpt

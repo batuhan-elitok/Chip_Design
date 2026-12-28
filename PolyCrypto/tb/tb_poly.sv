@@ -35,8 +35,8 @@ module tb_poly;
  if(got>=256 || oi[0]!==got[7:0] || od[0]!==expected[got][11:0])$fatal(1,"poly vector %0d coefficient %0d",k,got);
  if(out_ready)got=got+1;else stall=stall+1;
  end
- @(posedge clk);#2;cycles=cycles+1;if(cycles>15000)$fatal(1,"timeout");end
- if(got!=256 || error[0]!==0 || cycles!=11779+stall)$fatal(1,"poly timing %0d stall %0d got %0d",cycles,stall,got);
+ @(posedge clk);#2;cycles=cycles+1;if(cycles>30000)$fatal(1,"timeout");end
+ if(got!=256 || error[0]!==0 || cycles!=23555+stall)$fatal(1,"poly timing %0d stall %0d got %0d",cycles,stall,got);
  tick(1,0,0,0,0);if(done[0]!==0)$fatal(1,"done pulse");
  end endtask
  initial begin reset_dut();f=$fopen("tb/vectors/poly.txt","r");if(!f)$fatal(1,"open poly");
@@ -48,7 +48,7 @@ module tb_poly;
  $fclose(f);load_block(1);tick(1,0,1,0,0);if({done[0],error[0],lr[0]}!==3'b111)$fatal(1,"bad block");
  for(phase=0;phase<5;phase=phase+1)begin reset_dut();
  if(phase==0)tick(1,1,0,0,1);else begin load_block(0);tick(1,0,1,0,0);cycles=0;
- while(impl[0].dut.state!=phase && cycles<12000)begin tick(1,0,0,0,0);cycles=cycles+1;end
+ while(impl[0].dut.state!=phase && cycles<25000)begin tick(1,0,0,0,0);cycles=cycles+1;end
  if(impl[0].dut.state!=phase)$fatal(1,"reset target");end
  reset_dut();load_block(0);execute(0);end
  $display("PASS RTL poly: %0d vectors x 4 reducers + invalid/reset recovery",n);$finish;
