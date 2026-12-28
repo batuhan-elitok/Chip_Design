@@ -145,7 +145,6 @@ module mldsa_ntt_core (
 
     // Registered writeback stage (zero logic into BRAM din!)
     reg        wb_v;
-    reg        wb_dual;     // 1 for NTT/INTT (write both Port A and Port B)
     reg [7:0]  wb_j, wb_jl;
     reg [22:0] wb_u, wb_vdata;
 
@@ -166,7 +165,8 @@ module mldsa_ntt_core (
     wire [22:0] simp_res = (mode_r == MODE_ADD)     ? ab_add   :
                            (mode_r == MODE_SUB)     ? ab_sub   :
                            (mode_r == MODE_SHIFT_D) ? simp_shd :
-                                                      simp_neg;
+                           (mode_r == MODE_NEG)     ? simp_neg :
+                                                      23'd0;
 
     assign busy = (state != ST_IDLE);
 
@@ -310,7 +310,6 @@ module mldsa_ntt_core (
             mul_a_r      <= 23'd0;
             mul_b_r      <= 23'd0;
             wb_v         <= 1'b0;
-            wb_dual      <= 1'b0;
             wb_j         <= 8'd0;
             wb_jl        <= 8'd0;
             wb_u         <= 23'd0;
@@ -410,17 +409,14 @@ module mldsa_ntt_core (
                     wb_jl <= sb_jl[3];
                     case (sb_op[3])
                         3'd0: begin
-                            wb_dual  <= 1'b1;
                             wb_u     <= post_u_ntt;
                             wb_vdata <= post_v_ntt;
                         end
                         3'd1: begin
-                            wb_dual  <= 1'b1;
                             wb_u     <= sb_u[3];
                             wb_vdata <= mul_res;
                         end
                         default: begin
-                            wb_dual  <= 1'b0;
                             wb_u     <= mul_res;
                             wb_vdata <= 23'd0;
                         end

@@ -189,7 +189,7 @@ module tb_aux;
             $fatal(1);
         end
 
-        $display("PASS tb_aux: Power2Round, Decompose, MakeHint (cnt=%0d), UseHint & NormCheck exact!", hint_count);
+        $display("PASS tb_aux: Power2Round, Decompose, MakeHint (cnt=%0d), UseHint & NormCheck exact!", exp_hcnt);
         $finish;
     end
 endmodule

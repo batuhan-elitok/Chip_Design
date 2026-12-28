@@ -190,6 +190,21 @@ flowchart TB
 | **Verify** (`verify_ok` + tamper reddi) | **226.462** | **2,26 ms** | Sabit zamanlı 64 B $\tilde{c}$ karşılaştırma + zeroize |
 | **Paralel Zeroize** (abort / işlem sonu) | **8.192** | **81,9 µs** | Çift-port eşzamanlı `poly_mem` + `byte_mem` silme |
 
+### Doğrulama Paketi (8/8 RTL Testbench + Canlı OpenSSL 3.5.4 + C Kapsamlı)
+
+| Paket | Kapsam | Durum |
+|---|---|---|
+| `tests/exhaustive_arith.c` (`gcc -O3 -Werror`) | `Power2Round` & 0-DSP `Decompose` için tüm **8.380.417** kalan + **61,9M+** 4 aşamalı Solinas çarpma ve bit-genişliği kanıtları | **PASS** |
+| `tests/test_openssl_oracle.py` | Saf Python FIPS 204 modeli vs. canlı **OpenSSL 3.5.4** (KeyGen `pk/sk`, Pure+ctx & Internal det/hedged Sign, Verify, tamper reddi) | **PASS** |
+| `tb/tb_mod_arith.sv` | 2.100 arka arkaya Solinas çarpma + `mod_add` / `mod_sub` | **PASS** |
+| `tb/tb_keccak.sv` | `SHAKE128` (200B→256B), `SHAKE256` (180B→256B) & sonsuz XOF `abort` | **PASS** |
+| `tb/tb_ntt.sv` | Tüm 8 mod (`NTT`, `INTT`, `PW_MUL`, `PW_MAC`, `ADD`, `SUB`, `SHIFT_D`, `NEG`) | **PASS** |
+| `tb/tb_aux.sv` | `Power2Round`, `Decompose`, `MakeHint`, `UseHint`, `NormCheck` | **PASS** |
+| `tb/tb_sampler.sv` | `RejNTTPoly`, `RejBoundedPoly(η=2)`, `ExpandMask`, `SampleInBall` | **PASS** |
+| `tb/tb_codec.sv` | Tüm 11 pack/unpack modu + katı FIPS 204 `HintBitUnpack` reddi | **PASS** |
+| `tb/tb_unified.sv` | Uçtan uca KeyGen, Pure+ctx Sign (çoklu rejection), Internal Sign, Verify & tamper testleri (OpenSSL 3.5.4 byte-exact) | **PASS** |
+| `tb/tb_secure_wrapper.sv` | Üretim sarmalayıcısı (`TEST_DETERMINISTIC=0`): TRNG KeyGen, Hedged/Det Sign, pub/sec izolasyonu, `rng_fault` → paralel zeroize → kurtarma | **PASS** |
+
 ### Hızlı Başlangıç ve Yeniden Üretim
 
 ```bash

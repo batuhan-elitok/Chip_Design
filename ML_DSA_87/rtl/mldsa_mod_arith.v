@@ -7,6 +7,7 @@
 //   - mldsa_solinas_mul_pipe: 4-stage pipelined canonical (a * b) mod q using 2 DSP48E1 slices
 //                             and zero-DSP shift-add Solinas reduction (2^23 == 2^13 - 1 mod q).
 
+/* verilator lint_off DECLFILENAME */
 module mldsa_mod_add (
     input  wire [22:0] a,
     input  wire [22:0] b,

@@ -220,7 +220,7 @@ module mldsa87_unified_core (
     reg [31:0] k_mlen, k_xlen;
     reg        k_in_v;
     reg [7:0]  k_in_d;
-    wire       k_sready, k_busy, k_in_r, k_out_v, k_done;
+    wire       k_sready, k_in_r, k_out_v;
     wire [7:0] k_out_d;
     reg        k_out_r_core;
 
@@ -238,26 +238,26 @@ module mldsa87_unified_core (
     reg        ntt_start;
     reg [2:0]  ntt_mode;
     reg [5:0]  ntt_dst, ntt_sa, ntt_sb;
-    wire       ntt_busy, ntt_done;
+    wire       ntt_done;
 
     reg        aux_start;
     reg [2:0]  aux_mode;
     reg [5:0]  aux_sa, aux_sb, aux_da, aux_db;
     reg [22:0] aux_bound;
     reg        aux_clr;
-    wire       aux_busy, aux_done, aux_nfail;
+    wire       aux_done, aux_nfail;
     wire [10:0] aux_hcnt;
 
     reg        samp_start;
     reg [1:0]  samp_mode;
     reg [5:0]  samp_dst;
-    wire       samp_busy, samp_done, samp_sready;
+    wire       samp_done, samp_sready;
 
     reg        cd_start;
     reg [3:0]  cd_mode;
     reg [5:0]  cd_slot;
     reg [13:0] cd_base;
-    wire       cd_busy, cd_done, cd_herr;
+    wire       cd_done, cd_herr;
 
     // Poly copy & Verify compare & Zeroize regs
     reg [5:0]  cp_src, cp_dst;
@@ -329,16 +329,16 @@ module mldsa87_unified_core (
     keccak_sponge u_keccak (
         .clk(clk), .rst_n(rst_n), .abort(k_abort), .start(k_start),
         .mode(k_mode), .msg_len(k_mlen), .xof_len(k_xlen),
-        .start_ready(k_sready), .busy(k_busy),
+        .start_ready(k_sready), .busy(),
         .in_valid(k_in_v), .in_data(k_in_d), .in_ready(k_in_r),
         .out_valid(k_out_v), .out_data(k_out_d), .out_ready(k_out_ready_mux),
-        .done(k_done)
+        .done()
     );
 
     mldsa_ntt_core u_ntt (
         .clk(clk), .rst_n(rst_n), .start(ntt_start), .mode(ntt_mode),
         .dst_slot(ntt_dst), .src_a_slot(ntt_sa), .src_b_slot(ntt_sb),
-        .busy(ntt_busy), .done(ntt_done),
+        .busy(), .done(ntt_done),
         .pa_en(ntt_pa_en), .pa_we(ntt_pa_we), .pa_addr(ntt_pa_addr), .pa_din(ntt_pa_din), .pa_dout(pm_dout_a),
         .pb_en(ntt_pb_en), .pb_we(ntt_pb_we), .pb_addr(ntt_pb_addr), .pb_din(ntt_pb_din), .pb_dout(pm_dout_b)
     );
@@ -347,14 +347,14 @@ module mldsa87_unified_core (
         .clk(clk), .rst_n(rst_n), .start(aux_start), .mode(aux_mode),
         .src_a_slot(aux_sa), .src_b_slot(aux_sb), .dst_a_slot(aux_da), .dst_b_slot(aux_db),
         .norm_bound(aux_bound), .clear_flags(aux_clr),
-        .busy(aux_busy), .done(aux_done), .norm_fail(aux_nfail), .hint_count(aux_hcnt),
+        .busy(), .done(aux_done), .norm_fail(aux_nfail), .hint_count(aux_hcnt),
         .pa_en(aux_pa_en), .pa_we(aux_pa_we), .pa_addr(aux_pa_addr), .pa_din(aux_pa_din), .pa_dout(pm_dout_a),
         .pb_en(aux_pb_en), .pb_we(aux_pb_we), .pb_addr(aux_pb_addr), .pb_din(aux_pb_din), .pb_dout(pm_dout_b)
     );
 
     mldsa_sampler u_sampler (
         .clk(clk), .rst_n(rst_n), .start(samp_start), .mode(samp_mode), .dst_slot(samp_dst),
-        .busy(samp_busy), .done(samp_done),
+        .busy(), .done(samp_done),
         .s_valid(k_out_v), .s_data(k_out_d), .s_ready(samp_sready),
         .pa_en(samp_pa_en), .pa_we(samp_pa_we), .pa_addr(samp_pa_addr), .pa_din(samp_pa_din), .pa_dout(pm_dout_a),
         .pb_en(samp_pb_en), .pb_we(samp_pb_we), .pb_addr(samp_pb_addr), .pb_din(samp_pb_din)
@@ -363,7 +363,7 @@ module mldsa87_unified_core (
     mldsa_codec u_codec (
         .clk(clk), .rst_n(rst_n), .start(cd_start), .mode(cd_mode),
         .poly_slot(cd_slot), .byte_base(cd_base),
-        .busy(cd_busy), .done(cd_done), .hint_err(cd_herr),
+        .busy(), .done(cd_done), .hint_err(cd_herr),
         .p_en(cd_p_en), .p_we(cd_p_we), .p_addr(cd_p_addr), .p_din(cd_p_din), .p_dout(pm_dout_a),
         .b_en(cd_b_en), .b_we(cd_b_we), .b_addr(cd_b_addr), .b_din(cd_b_din), .b_dout(bm_dout_a)
     );
