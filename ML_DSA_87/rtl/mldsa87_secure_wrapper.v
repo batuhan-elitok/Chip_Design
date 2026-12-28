@@ -59,7 +59,6 @@ module mldsa87_secure_wrapper #(
 );
     localparam [1:0] OP_KEYGEN  = 2'd0;
     localparam [1:0] OP_SIGN    = 2'd1;
-    localparam [1:0] OP_VERIFY  = 2'd2;
     localparam [1:0] OP_ZEROIZE = 2'd3;
 
     localparam [1:0] SRC_HOST = 2'd0;
