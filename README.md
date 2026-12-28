@@ -31,6 +31,7 @@ My primary interests include digital hardware design, computer architecture, har
 
 | Project | Description | Status |
 |---|---|---|
+| [ML-DSA-87 — Post-Quantum Digital Signature Core](./ML_DSA_87) | Post-quantum NIST FIPS 204 ML-DSA-87 (CNSA 2.0 / NIST Level 5) unified BRAM hardware core (KeyGen, Sign with hardware rejection loop, Verify, parallel zeroize) featuring a 2-DSP 4-stage Solinas multiplier, 0-DSP `Decompose`, 64-bit lane Keccak, Pure+Internal modes, and production TRNG/channel-isolated wrapper. | Published — XSim (8/8), OpenSSL 3.5.4 & Basys 3 Post-Route Verified (11,611 LUTs, 2 DSPs @ 100 MHz) |
 | [PolyCrypto — ML-KEM-1024 Hardware Core](./PolyCrypto) | Post-quantum NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 security level) unified BRAM hardware engine (KeyGen, Encaps, Decaps) with 4-stage Barrett pipeline, 64-bit lane Keccak, parallel leaf zeroization, and public/secret channel separation. | Published — XSim (10/10) & Basys 3 Post-Route Verified (10,942 LUTs @ 100 MHz) |
 | [PQC Hybrid CNSA 2.0 (`ML-KEM-1024 + AES-256-GCM`)](./PQC_Hybrid_CNSA2) | End-to-end post-quantum hybrid CNSA 2.0 hardware system coupling `PolyCrypto` (`mlkem_secure_wrapper`) directly to `AES-256-GCM` over an isolated internal 256-bit secret key channel, plus Basys 3 115,200-baud USB-UART board wrapper & PC Python demo client. | Published — Core + UART XSim (14/14) & Basys 3 100 MHz Bitstream Verified (14,220 LUTs full board) |
 | [AES-256-GCM Authenticated Encryption Core](./AES-256-GCM) | Compact iterative NIST FIPS 197 + SP 800-38D AES-256-GCM hardware engine (on-the-fly 14-round AES-256, Radix-16 GHASH, 128-bit AXI-Stream, constant-time tag verify, zeroize, and standalone + direct ML-KEM secret-key loader). | Published — OpenSSL 3.5.4, XSim & Basys 3 Post-Route Verified (2,476 LUTs @ 100 MHz) |
@@ -43,6 +44,7 @@ My primary interests include digital hardware design, computer architecture, har
 
 | Core / System | Target FPGA | Slice LUTs | Slice FFs | BRAM Tiles | DSP48E1 | Est. Fmax / Clock | Verification |
 |---|---|---:|---:|---:|---:|---|---|
+| [ML-DSA-87 (FIPS 204 Wrapper)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11,611** (55.82%) | **3,346** (8.04%) | **16.5** | **2** | 100 MHz closed (`WNS +0.045 ns`, 0.292 W) | XSim 8/8 · OpenSSL 3.5.4 · C Exhaustive |
 | [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **10,942** (52.61%) | **2,487** (5.98%) | **5.0** | **9** | 100 MHz closed (~103.5 MHz, 0.264 W) | XSim 10/10 · OpenSSL 3.5.4 · ACVP |
 | [PQC Hybrid CNSA 2.0 (Board+UART)](./PQC_Hybrid_CNSA2) | Basys 3 (`xc7a35t`) | **14,220** (68.37%) | **6,563** (15.78%) | **9.5** | **9** | 100 MHz closed (`WNS +0.087 ns`, 0.295 W) | Core + UART XSim 14/14 · Bitstream 0 DRC |
 | [AES-256-GCM](./AES-256-GCM) | Basys 3 (`xc7a35t`) | **2,476** (11.90%) | **3,046** (7.32%) | **4.5** | **0** | 100 MHz closed (~112.2 MHz) | XSim · OpenSSL 3.5.4 · NIST KAT |
@@ -124,6 +126,7 @@ Başlıca çalışma alanlarım sayısal donanım tasarımı, bilgisayar mimaris
 
 | Proje | Açıklama | Durum |
 |---|---|---|
+| [ML-DSA-87 — Kuantum-Sonrası Dijital İmza Çekirdeği](./ML_DSA_87) | Kuantum-sonrası NIST FIPS 204 ML-DSA-87 (CNSA 2.0 / NIST Seviye 5) birleşik BRAM donanım çekirdeği (KeyGen, donanım rejection döngülü Sign, Verify, paralel zeroize); 2-DSP 4 aşamalı Solinas çarpıcı, 0-DSP `Decompose`, 64-bit lane Keccak, Pure+Internal modlar ve üretim TRNG/kanal-izole sarmalayıcısı ile. | Yayında — XSim (8/8), OpenSSL 3.5.4 ve Basys 3 Post-Route Doğrulandı (11.611 LUT, 2 DSP @ 100 MHz) |
 | [PolyCrypto — ML-KEM-1024 Donanım Çekirdeği](./PolyCrypto) | Kuantum-sonrası NIST FIPS 203 ML-KEM-1024 (CNSA 2.0 / AES-256 güvenlik seviyesi) birleşik BRAM donanım motoru (KeyGen, Encaps, Decaps); 4 aşamalı Barrett pipeline, 64-bit lane Keccak, paralel bellek silme ve açık/gizli kanal ayrımı ile. | Yayında — XSim (10/10) ve Basys 3 Post-Route Doğrulandı (10.942 LUT @ 100 MHz) |
 | [PQC Hybrid CNSA 2.0 (`ML-KEM-1024 + AES-256-GCM`)](./PQC_Hybrid_CNSA2) | `PolyCrypto` (`mlkem_secure_wrapper`) ile `AES-256-GCM` çekirdeğini izole dahili 256-bit gizli anahtar kanalıyla birleştiren uçtan uca CNSA 2.0 donanım sistemi + Basys 3 115.200 baud USB-UART kart sarmalayıcısı ve PC Python demo istemcisi. | Yayında — Çekirdek + UART XSim (14/14) ve Basys 3 100 MHz Bitstream Doğrulandı (14.220 LUT tam kart) |
 | [AES-256-GCM Kimlik Doğrulamalı Şifreleme Çekirdeği](./AES-256-GCM) | Kompakt iteratif NIST FIPS 197 + SP 800-38D AES-256-GCM donanım motoru (on-the-fly 14 turlu AES-256, Radix-16 GHASH, 128-bit AXI-Stream, sabit-zamanlı Tag doğrulama, `zeroize` ve Standalone + doğrudan ML-KEM gizli anahtar yükleyici). | Yayında — OpenSSL 3.5.4, XSim ve Basys 3 Post-Route Doğrulandı (2.476 LUT @ 100 MHz) |
@@ -136,6 +139,7 @@ Başlıca çalışma alanlarım sayısal donanım tasarımı, bilgisayar mimaris
 
 | Çekirdek / Sistem | Hedef FPGA | Slice LUT | Slice FF | BRAM | DSP48E1 | Saat / Tahmini Fmax | Doğrulama |
 |---|---|---:|---:|---:|---:|---|---|
+| [ML-DSA-87 (FIPS 204 Wrapper)](./ML_DSA_87) | Basys 3 (`xc7a35t`) | **11.611** (%55,82) | **3.346** (%8,04) | **16,5** | **2** | 100 MHz kapalı (`WNS +0,045 ns`, 0,292 W) | XSim 8/8 · OpenSSL 3.5.4 · C Exhaustive |
 | [PolyCrypto (`ML-KEM-1024`)](./PolyCrypto) | Basys 3 (`xc7a35t`) | **10.942** (%52,61) | **2.487** (%5,98) | **5,0** | **9** | 100 MHz kapalı (~103,5 MHz, 0,264 W) | XSim 10/10 · OpenSSL 3.5.4 · ACVP |
 | [PQC Hybrid CNSA 2.0 (Kart+UART)](./PQC_Hybrid_CNSA2) | Basys 3 (`xc7a35t`) | **14.220** (%68,37) | **6.563** (%15,78) | **9,5** | **9** | 100 MHz kapalı (`WNS +0,087 ns`, 0,295 W) | Çekirdek + UART XSim 14/14 · Bitstream 0 DRC |
 | [AES-256-GCM](./AES-256-GCM) | Basys 3 (`xc7a35t`) | **2.476** (%11,90) | **3.046** (%7,32) | **4,5** | **0** | 100 MHz kapalı (~112,2 MHz) | XSim · OpenSSL 3.5.4 · NIST KAT |
