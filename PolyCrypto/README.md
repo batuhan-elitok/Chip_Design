@@ -73,8 +73,8 @@ docs/      Architecture, interface specifications, roadmap, and audit notes
 #### 1. Clone and Run Full Verification (C + Python + OpenSSL + All 10 RTL Testbenches)
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design/PolyCrypto
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography/PolyCrypto
 python scripts/run_checks.py --require-rtl --require-oracle
 ```
 
@@ -163,8 +163,8 @@ docs/      Mimari, arayüz sözleşmeleri, yol haritası ve denetim notları
 #### 1. Projeyi İndir ve Tüm Testleri Çalıştır (C + Python + OpenSSL + 10 RTL Testbench)
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design/PolyCrypto
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography/PolyCrypto
 python scripts/run_checks.py --require-rtl --require-oracle
 ```
 

@@ -1,6 +1,6 @@
 # ML-DSA-87 (NIST FIPS 204) FPGA Hardware Core — Implementation Plan
 
-> **Target Repository:** `Chip_Design/ML_DSA_87/`  
+> **Target Repository:** `Hardware-Cryptography/ML_DSA_87/`  
 > **Standard:** NIST FIPS 204 — Module-Lattice-Based Digital Signature Standard (`ML-DSA-87`, NIST Security Category 5, CNSA 2.0)  
 > **Target FPGA:** Digilent Basys 3 (`xc7a35tcpg236-1` — 20,800 LUTs, 50 BRAM36 / 100 BRAM18, 90 DSP48E1)  
 > **Target Clock:** **100 MHz** (10.0 ns period, Post-Route closed from Day 1)  
@@ -88,7 +88,7 @@ All polynomial and byte memories use `dp_bram_sync.v` (no async array reads, no 
 | **Phase 1** | Implementation plan, Pure Python FIPS 204 `ML-DSA-87` golden model (`KeyGen`, `Sign` det/hedged + rejection loop, `Verify`), live OpenSSL 3.5.4 byte-exact cross-check, C 23-bit Solinas + `Decompose`/`Power2Round`/`Hint` exhaustive tests | Python vs. OpenSSL 3.5.4 byte-exact PASS (KeyGen `pk`/`sk`, Sign 4627 B `sig`, Verify + tamper reject); C exhaustive PASS (`gcc -O3 -Werror`) |
 | **Phase 2** | RTL leaf engines (`dp_bram_sync`, `keccak_round/sponge`, `mldsa_mod_arith`, `mldsa_twiddle_rom`, `mldsa_ntt_core`, `mldsa_sampler`, `mldsa_aux`, `mldsa_codec`) + SystemVerilog unit testbenches | 100% XSim & Icarus Verilog unit TB PASS (with XSim log `Fatal:/ERROR:/FAIL` guard) |
 | **Phase 3** | Unified BRAM `mldsa87_unified_core` (`KeyGen`, `Sign` w/ rejection loop, `Verify`) + `mldsa87_secure_wrapper` (channel separation, RNG fault, parallel zeroize) + end-to-end vector testbenches | Full KeyGen/Sign/Verify OpenSSL 3.5.4 vector PASS on XSim & Icarus + Verilator clean lint |
-| **Phase 4** | Vivado 2025.2 Basys 3 (`xc7a35tcpg236-1`) Post-Route 100 MHz timing closure, GitHub Actions 6th CI job, bilingual EN/TR `ML_DSA_87/README.md` + root `Chip_Design/README.md` PPA update, PR merge | Post-Route `WNS >= 0` @ 100 MHz, 6/6 green GitHub Actions CI, clean PR merge |
+| **Phase 4** | Vivado 2025.2 Basys 3 (`xc7a35tcpg236-1`) Post-Route 100 MHz timing closure, GitHub Actions 6th CI job, bilingual EN/TR `ML_DSA_87/README.md` + root `Hardware-Cryptography/README.md` PPA update, PR merge | Post-Route `WNS >= 0` @ 100 MHz, 6/6 green GitHub Actions CI, clean PR merge |
 
 ---
 
@@ -100,5 +100,5 @@ All 4 phases completed and verified on **Digilent Basys 3 (`xc7a35tcpg236-1`) @ 
 - **Block RAM Tiles:** `16.5` (33.00% — `16 RAMB36` + `1 RAMB18`) | **DSP48E1:** `2` (2.22%)
 - **Timing:** `WNS = +0.045 ns`, `TNS = 0.000 ns`, `WHS = +0.125 ns`, `THS = 0.000 ns` (`0 / 8,908` failing endpoints)
 - **Power:** `0.292 W` (`0.223 W` dynamic / `0.070 W` static)
-- **Verification:** C exhaustive (`8,380,417/8,380,417` + `61.9M+` Solinas), OpenSSL 3.5+ live oracle, **8/8 Vivado XSim**, **8/8 Icarus Verilog**, Verilator lint, **6/6 Green GitHub Actions CI**.
+- **Verification:** C exhaustive (`8,380,417/8,380,417` + `61.9M+` Solinas), OpenSSL 3.5+ live oracle, **9/9 Vivado XSim**, **9/9 Icarus Verilog**, Verilator lint, **6/6 Green GitHub Actions CI**.
 

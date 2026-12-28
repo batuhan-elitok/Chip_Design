@@ -74,8 +74,8 @@ results/      Python model output and Vivado 2025.2 XSim/OOC verification summar
 #### 1. Clone and Run All 4 RTL Configurations
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design/AES-128-Pipelined-Hardware-Accelerator
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography/AES-128-Pipelined-Hardware-Accelerator
 python scripts/check_model.py
 python scripts/run_tests.py
 ```
@@ -92,7 +92,7 @@ vivado -mode batch -source scripts/run_ooc.tcl -tclargs xc7k70tfbv676-1 aes_word
 #### 3. Vivado GUI Project Creation
 
 ```tcl
-cd {C:/path/to/Chip_Design/AES-128-Pipelined-Hardware-Accelerator}
+cd {C:/path/to/Hardware-Cryptography/AES-128-Pipelined-Hardware-Accelerator}
 source scripts/create_project.tcl
 ```
 
@@ -162,8 +162,8 @@ results/      Python model çıktısı ve Vivado 2025.2 XSim/OOC özet raporu
 #### 1. Klonlama ve 4 Konfigürasyon RTL Doğrulaması
 
 ```bash
-git clone https://github.com/batuhan-elitok/Chip_Design.git
-cd Chip_Design/AES-128-Pipelined-Hardware-Accelerator
+git clone https://github.com/batuhan-elitok/Hardware-Cryptography.git
+cd Hardware-Cryptography/AES-128-Pipelined-Hardware-Accelerator
 python scripts/check_model.py
 python scripts/run_tests.py
 ```

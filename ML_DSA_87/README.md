@@ -1,6 +1,6 @@
 # ML-DSA-87 — NIST FIPS 204 Post-Quantum Digital Signature Hardware Core
 
-[![Chip Design Hardware CI](https://github.com/batuhan-elitok/Chip_Design/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhan-elitok/Chip_Design/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../LICENSE) [![Standard](https://img.shields.io/badge/NIST-FIPS_204_ML--DSA--87-0A66C2.svg)](#english) [![Security](https://img.shields.io/badge/CNSA_2.0-Level_5-1B7F3A.svg)](#english)
+[![Hardware Cryptography CI](https://github.com/batuhan-elitok/Hardware-Cryptography/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhan-elitok/Hardware-Cryptography/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../LICENSE) [![Standard](https://img.shields.io/badge/NIST-FIPS_204_ML--DSA--87-0A66C2.svg)](#english) [![Security](https://img.shields.io/badge/CNSA_2.0-Level_5-1B7F3A.svg)](#english)
 
 [🇬🇧 English](#english) · [🇹🇷 Türkçe](#turkce)
 
@@ -13,7 +13,7 @@
 
 **ML-DSA-87** (formerly CRYSTALS-Dilithium, NIST Security Category 5) completes the **NSA CNSA 2.0** cryptographic hardware triad alongside [`PolyCrypto` (ML-KEM-1024)](../PolyCrypto) and [`AES-256-GCM`](../AES-256-GCM).
 
-This project implements a complete, synthesis-ready **NIST FIPS 204 `ML-DSA-87`** hardware core (`KeyGen`, `Sign` with full hardware rejection loop, `Verify`, and parallel `Zeroize`) targeting the **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA at 100 MHz** — verified byte-for-byte against **OpenSSL 3.5.4**, a pure Python FIPS 204 golden model, exhaustive C 23-bit arithmetic proofs, and **8/8 Vivado XSim & Icarus Verilog RTL testbenches**.
+This project implements a complete, synthesis-ready **NIST FIPS 204 `ML-DSA-87`** hardware core (`KeyGen`, `Sign` with full hardware rejection loop, `Verify`, and parallel `Zeroize`) targeting the **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA at 100 MHz** — verified byte-for-byte against **OpenSSL 3.5.4**, a pure Python FIPS 204 golden model, exhaustive C 23-bit arithmetic proofs, and **9/9 Vivado XSim & Icarus Verilog RTL testbenches**.
 
 ### Key Architectural Highlights
 
@@ -119,7 +119,7 @@ python scripts/demo_uart_client.py --port COM4 --mode demo
 ```bash
 cd ML_DSA_87
 
-# 1. Full regression (C exhaustive + OpenSSL 3.5+ oracle + all 8 RTL benches on XSim or Icarus Verilog)
+# 1. Full regression (C exhaustive + OpenSSL 3.5+ oracle + all 9 RTL benches on XSim or Icarus Verilog)
 python3 scripts/run_checks.py --require-oracle --require-rtl
 
 # 2. Run a single RTL testbench
@@ -138,7 +138,7 @@ vivado -mode batch -source scripts/synth_mldsa87.tcl -tclargs xc7a35tcpg236-1 10
 
 **ML-DSA-87** (eski adıyla CRYSTALS-Dilithium, NIST Güvenlik Seviyesi 5), [`PolyCrypto` (ML-KEM-1024)](../PolyCrypto) ve [`AES-256-GCM`](../AES-256-GCM) çekirdeklerinin yanına eklenerek **NSA CNSA 2.0** donanım üçlüsünü tamamlar.
 
-Bu proje, **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA üzerinde 100 MHz** saat frekansında çalışan eksiksiz bir **NIST FIPS 204 `ML-DSA-87`** dijital imza donanım çekirdeğini (`KeyGen`, tam donanım rejection döngülü `Sign`, `Verify` ve paralel `Zeroize`) içerir. Tasarım, canlı **OpenSSL 3.5.4**, saf Python FIPS 204 altın referans modeli, C dilinde kapsamlı 23-bit aritmetik kanıtları ve **8/8 Vivado XSim + Icarus Verilog RTL testbench** paketi ile bayt-birebir doğrulanmıştır.
+Bu proje, **Digilent Basys 3 (`xc7a35tcpg236-1`) FPGA üzerinde 100 MHz** saat frekansında çalışan eksiksiz bir **NIST FIPS 204 `ML-DSA-87`** dijital imza donanım çekirdeğini (`KeyGen`, tam donanım rejection döngülü `Sign`, `Verify` ve paralel `Zeroize`) içerir. Tasarım, canlı **OpenSSL 3.5.4**, saf Python FIPS 204 altın referans modeli, C dilinde kapsamlı 23-bit aritmetik kanıtları ve **9/9 Vivado XSim + Icarus Verilog RTL testbench** paketi ile bayt-birebir doğrulanmıştır.
 
 ### Mimari Öne Çıkanlar
 
@@ -244,7 +244,7 @@ python scripts/demo_uart_client.py --port COM4 --mode demo
 ```bash
 cd ML_DSA_87
 
-# 1. Tam doğrulama paketi (C kapsamlı aritmetik + OpenSSL 3.5+ oracle + 8/8 RTL testi)
+# 1. Tam doğrulama paketi (C kapsamlı aritmetik + OpenSSL 3.5+ oracle + 9/9 RTL testi)
 python3 scripts/run_checks.py --require-oracle --require-rtl
 
 # 2. Tek bir RTL testbench'ini çalıştırma

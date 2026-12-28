@@ -1,15 +1,16 @@
-# GitHub Integration Notes (`Chip_Design`)
+# GitHub Integration Notes (`Hardware-Cryptography`)
 
-`PolyCrypto` is integrated as a first-class hardware module inside the parent [`Chip_Design`](../../README.md) repository alongside `PQC_Hybrid_CNSA2`, `AES-256-GCM`, `AES-128-Pipelined-Hardware-Accelerator`, and `ChaCha20_Poly1305`.
+`PolyCrypto` is integrated as a first-class hardware module inside the parent [`Hardware-Cryptography`](../../README.md) repository alongside `ML_DSA_87`, `PQC_Hybrid_CNSA2`, `AES-256-GCM`, `AES-128-Pipelined-Hardware-Accelerator`, and `ChaCha20_Poly1305`.
 
 ```text
-Chip_Design/
-  .github/workflows/ci.yml                # Live unified 5-core GitHub Actions hardware CI
+Hardware-Cryptography/
+  .github/workflows/ci.yml                # Live unified 6-core GitHub Actions hardware CI
   README.md                               # Bilingual EN/TR umbrella README + PPA table + Mermaid diagram
   LICENSE                                 # Apache License 2.0
   NOTICE                                  # Third-party BSD 2-Clause RTL attributions (ChaCha20_Poly1305)
   SECURITY.md                             # Bilingual cryptographic scope & vulnerability reporting policy
   .gitignore                              # Blocks build/, xsim.dir/, .Xil/, *.bit, *.cache/, *.hw/, *.log
+  ML_DSA_87/                              # Verified 100 MHz FIPS 204 ML-DSA-87 digital signature core + Basys 3 UART
   PolyCrypto/                             # Verified 100 MHz ML-KEM-1024 BRAM core & mlkem_secure_wrapper
     rtl/ model/ tb/ tests/ scripts/ docs/ reports/
   PQC_Hybrid_CNSA2/                       # Verified 100 MHz ML-KEM-1024 + AES-256-GCM CNSA 2.0 hybrid system
