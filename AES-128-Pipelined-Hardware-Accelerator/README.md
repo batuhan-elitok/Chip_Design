@@ -113,6 +113,20 @@ FPGA/SoC entegrasyonu için geliştirilmiş, sentezlenebilir Verilog **AES-128**
 
 ### Mimari ve Temel Özellikler
 
+```mermaid
+flowchart LR
+    IN["128-bit Düz Metin Akışı"] --> ARK["İlk AddRoundKey"]
+    K["Anahtar Girişi"] --> LOCK["Anahtar Kilidi ve Isınma"]
+    LOCK --> KS["11 Tur Anahtarı"]
+    KS --> ARK
+    KS --> PIPE["10 AES Turu / 20 Aşama Pipeline"]
+    ARK --> PIPE
+    PIPE --> FIFO["32 Girdili BRAM FIFO + Çıkış Kaydı"]
+    FIFO --> OUT["128-bit Şifreli Metin Akışı"]
+    FIFO -. "kredi / boşaltma" .-> LOCK
+    FIFO -. "giriş hazır" .-> IN
+```
+
 - **Algoritma:** NIST FIPS 197 AES-128 şifreleme (128-bit anahtar, 128-bit blok).
 - **Veri Yolu:** 9 normal tur + MixColumns'suz son tur; senkron BRAM S-Box ROM + tur çıkış register'ı (**20 cycle çekirdek / 22 cycle wrapper gecikmesi**, XSim doğrulanmış).
 - **Throughput:** Kararlı anahtar ve boş FIFO kredisiyle **1 blok/clock** (128 ardışık blok burst XSim'de doğrulandı; 100 MHz'de 12,8 Gbit/s tepe verim).

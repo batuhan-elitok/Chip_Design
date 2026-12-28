@@ -92,6 +92,19 @@ vivado -mode batch -source scripts/synth_aes256_gcm.tcl -tclargs xc7a35tcpg236-1
 
 ### Mimari ve Öne Çıkan Özellikler
 
+```mermaid
+flowchart LR
+    EXT["ext_key[255:0]\n(Bağımsız Mod)"] --> KMUX["Anahtar Seçici + Sıfırlama"]
+    SEC["sec_key_* 8-bit Akış\n(key_stream_loader ← ML-KEM ss)"] --> KMUX
+    KMUX --> AES["aes256_core\n(FIPS 197, 14 Tur, 15 clk,\nAnlık Tur Anahtarı Üretimi)"]
+    IV["96-bit IV → J0 ve inc32(CTR)"] --> AES
+    IN["128-bit AXI-Stream Giriş\n(AAD tuser=1 / Veri tuser=0\n+ tkeep[15:0] + tlast)"] --> FSM["aes256_gcm_top FSM\n(CTR XOR, Byte Maske,\nLen(A)||Len(C), Tag Kontrol)"]
+    AES --> FSM
+    FSM <--> GHASH["ghash_core\n(SP 800-38D GF(2^128),\nRadix-16, 33 clk/blok)"]
+    FSM --> OUT["128-bit AXI-Stream Çıkış\n(CT / PT + tkeep + tlast)"]
+    FSM --> TAG["tag_out[127:0], tag_valid\nauth_ok / auth_fail (sabit zamanlı)"]
+```
+
 - **İki Katmanlı Modüler RTL (`` `default_nettype none ``, 0 latch):**
   1. `rtl/aes256_core.v` + `rtl/aes256_sbox.v` (**FIPS 197**): 256-bit anahtar, 128-bit blok, **14 tur** (15 tur anahtarı `RK[0..14]`), **on-the-fly key schedule**'lı kompakt iteratif (15 clock/blok) encrypt-only çekirdek.
   2. `rtl/ghash_core.v` (**SP 800-38D §6.3**): Radix-16 (4 bit/clock, 33 clock/blok) kompakt `GF(2^128)` GHASH motoru.

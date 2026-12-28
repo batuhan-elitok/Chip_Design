@@ -11,6 +11,14 @@
 
 Synthesizable Verilog **ChaCha20-Poly1305** authenticated encryption with associated data (RFC 8439 AEAD) hardware design verified for **Artix-7 Basys 3 (`xc7a35tcpg236-1`)** using **AMD Vivado 2025.2**. Includes RTL cores, UART/board top-level wrappers, Basys 3 constraints, 11 Vivado/XSim testbenches, an independent Python golden model, and reproducible Tcl build scripts.
 
+```mermaid
+flowchart LR
+    UART["Basys 3 UART Wrapper\n(aead_basys3_top / uart_rx,tx)"] <--> AEAD["chacha20_poly1305_aead\n(RFC 8439 FSM)"]
+    AEAD <--> CHACHA["chacha_core\n(256-bit Key + 96-bit Nonce\nKeystream & OTK)"]
+    AEAD <--> POLY["poly1305_core\n(130-bit MAC Authenticator\n16x DSP48E1)"]
+    AEAD --> OUT["Ciphertext / Plaintext\n+ 128-bit Auth Tag"]
+```
+
 ### Verified Results (`xc7a35tcpg236-1`, Vivado 2025.2)
 
 | Scope | Top Module | Slice LUTs | Slice FFs | BRAM | DSP48E1 | Clock / Fmax | Timing Closure |
@@ -75,6 +83,14 @@ Original Secworks and Assured AB license headers in third-party source files are
 ### Genel Bakış
 
 **Artix-7 Basys 3 (`xc7a35tcpg236-1`)** için **AMD Vivado 2025.2** ile doğrulanmış, sentezlenebilir Verilog **ChaCha20-Poly1305** (RFC 8439 AEAD) donanım tasarımıdır. RTL çekirdekleri, UART/kart üst modülleri, Basys 3 kısıt dosyası, 11 Vivado/XSim testbench'i, bağımsız Python referans modeli ve yeniden üretilebilir Tcl betiklerini içerir.
+
+```mermaid
+flowchart LR
+    UART["Basys 3 UART Sarmalayıcı\n(aead_basys3_top / uart_rx,tx)"] <--> AEAD["chacha20_poly1305_aead\n(RFC 8439 FSM)"]
+    AEAD <--> CHACHA["chacha_core\n(256-bit Anahtar + 96-bit Nonce\nAkış Şifresi ve OTK)"]
+    AEAD <--> POLY["poly1305_core\n(130-bit MAC Doğrulayıcı\n16x DSP48E1)"]
+    AEAD --> OUT["Şifreli / Düz Metin\n+ 128-bit Doğrulama Etiketi"]
+```
 
 ### Doğrulanmış Sonuçlar (`xc7a35tcpg236-1`, Vivado 2025.2)
 
