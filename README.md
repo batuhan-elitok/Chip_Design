@@ -100,11 +100,12 @@ flowchart LR
 
 ### Technologies & Tools
 
-- **Hardware Description:** Verilog, SystemVerilog, RTL Design
-- **Electronic Design Automation:** AMD Vivado, XSim, Icarus Verilog, Verilator
+- **Hardware Description & Verification:** Verilog, SystemVerilog, SVA (Formal Assertions)
+- **Electronic Design Automation & Formal:** AMD Vivado, XSim, Icarus Verilog, Verilator, SymbiYosys (Yosys + Z3)
+- **SoC & Interfaces:** AXI4-Lite, AXI4-Stream, 32-bit DMA Width Adapters, USB-UART (`115,200 8N1`)
 - **Target Platforms:** FPGA (Artix-7 / Basys 3, Kintex-7)
-- **Programming & Verification:** C, Python, OpenSSL 3.5+
-- **Version Control:** Git, GitHub
+- **Software & Reference Verification:** C11 (Bare-Metal HAL), Python, OpenSSL 3.5+, NIST ACVP / KAT
+- **Version Control & CI:** Git, GitHub, GitHub Actions (7-Job Hardware & Formal CI)
 
 ### Getting Started
 
@@ -221,11 +222,12 @@ flowchart LR
 
 ### Teknolojiler ve Araçlar
 
-- **Donanım Tanımlama:** Verilog, SystemVerilog, RTL Tasarımı
-- **EDA Araçları:** AMD Vivado, XSim, Icarus Verilog, Verilator
+- **Donanım Tanımlama ve Doğrulama:** Verilog, SystemVerilog, SVA (Formal Özellikler)
+- **EDA ve Formal Araçlar:** AMD Vivado, XSim, Icarus Verilog, Verilator, SymbiYosys (Yosys + Z3)
+- **SoC ve Arayüzler:** AXI4-Lite, AXI4-Stream, 32-bit DMA Adaptörleri, USB-UART (`115.200 8N1`)
 - **Hedef Platformlar:** FPGA (Artix-7 / Basys 3, Kintex-7)
-- **Yazılım ve Doğrulama:** C, Python, OpenSSL 3.5+
-- **Sürüm Kontrolü:** Git, GitHub
+- **Yazılım ve Referans Doğrulama:** C11 (Bare-Metal HAL), Python, OpenSSL 3.5+, NIST ACVP / KAT
+- **Sürüm Kontrolü ve CI:** Git, GitHub, GitHub Actions (7 İşli Donanım ve Formal CI)
 
 ### Başlangıç (Kurulum)
 
