@@ -9,11 +9,9 @@ smtbmc z3
 read -formal mlkem_core_abstract.v
 read -formal mlkem_secure_wrapper.v
 read -formal mlkem_axi_wrapper.v
-read -formal mlkem_wrapper_formal.sv
-prep -top mlkem_wrapper_formal
+prep -top mlkem_axi_wrapper
 
 [files]
 formal/mlkem_core_abstract.v
 rtl/mlkem_secure_wrapper.v
 rtl/mlkem_axi_wrapper.v
-formal/mlkem_wrapper_formal.sv

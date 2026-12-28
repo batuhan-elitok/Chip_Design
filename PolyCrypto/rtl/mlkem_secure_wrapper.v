@@ -164,5 +164,43 @@ module mlkem_secure_wrapper #(
             end
         end
     end
+
+`ifdef FORMAL
+    reg f_past_valid = 1'b0;
+    always @(posedge clk) f_past_valid <= 1'b1;
+
+    always @(*) begin
+        if (!f_past_valid)
+            assume(!rst_n);
+
+        // P1: Strict physical mutual exclusion between public (ek/ct) and secret (dk/ss) outputs
+        assert(!(pub_out_valid && sec_out_valid));
+
+        // P2: Zero-value gating when output streams are inactive
+        if (!pub_out_valid) assert(pub_out_data == 8'd0);
+        if (!sec_out_valid) assert(sec_out_data == 8'd0);
+
+        // P3: Entropy fault immediately blocks rng_ready and prevents RNG ingestion
+        if (rng_fault) begin
+            assert(!rng_ready);
+            if (use_rng)
+                assert(!core_iv);
+        end
+
+        // P4: Input channel mutual exclusion between external stream and TRNG port
+        assert(!(in_ready && rng_ready));
+    end
+
+    always @(posedge clk) begin
+        // P5: Production RNG fault during active RNG phase latches entropy_fault & triggers abort
+        if (f_past_valid && $past(rst_n) && rst_n &&
+            !($past(start) && $past(core_sr)) && !$past(core_done) &&
+            $past(active) && $past(use_rng) && $past(rng_fault)) begin
+            assert(entropy_fault);
+            assert(rng_abort);
+            assert(core_abort);
+        end
+    end
+`endif
 endmodule
 `default_nettype wire

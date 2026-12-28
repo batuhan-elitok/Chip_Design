@@ -163,5 +163,57 @@ module mldsa87_secure_wrapper #(
             end
         end
     end
+
+`ifdef FORMAL
+    reg f_past_valid = 1'b0;
+    always @(posedge clk) f_past_valid <= 1'b1;
+
+    always @(*) begin
+        if (!f_past_valid)
+            assume(!rst_n);
+
+        // P1: Strict physical mutual exclusion between public (pk/sig) and secret (sk) channels
+        assert(!(pub_out_valid && sec_out_valid));
+
+        // P2: Zero-value gating when inactive
+        if (!pub_out_valid) assert(pub_out_data == 8'd0);
+        if (!sec_out_valid) assert(sec_out_data == 8'd0);
+
+        // P3: Fault lockout — faulted wrapper NEVER reports verify_ok and blocks non-ZEROIZE ops
+        if (fault_latched) begin
+            assert(!verify_ok);
+            if (op != OP_ZEROIZE)
+                assert(!core_start);
+        end
+
+        // P4: RNG fault immediately blocks rng_ready and triggers synchronous abort when RNG needed
+        if (rng_fault) begin
+            assert(!rng_ready);
+            if (need_rng_now) begin
+                assert(fault_trigger);
+                assert(core_abort);
+                assert(!core_in_valid);
+            end
+        end
+
+        // P5: Host stream and RNG stream are mutually exclusive
+        assert(!(in_ready && rng_ready));
+    end
+
+    always @(posedge clk) begin
+        if (f_past_valid && $past(rst_n) && rst_n) begin
+            // P6: Fault latch can ONLY clear via explicit zeroize_req or OP_ZEROIZE start
+            if ($past(fault_latched) && !fault_latched) begin
+                assert($past(zeroize_req) || ($past(start) && ($past(op) == OP_ZEROIZE)));
+            end
+
+            // P7: Active RNG fault latches fault_latched on next cycle (unless zeroize clears)
+            if ($past(fault_trigger) &&
+                !$past(zeroize_req) && !($past(start) && ($past(op) == OP_ZEROIZE))) begin
+                assert(fault_latched);
+            end
+        end
+    end
+`endif
 endmodule
 `default_nettype wire

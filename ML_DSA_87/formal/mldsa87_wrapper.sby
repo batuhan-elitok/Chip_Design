@@ -9,11 +9,9 @@ smtbmc z3
 read -formal mldsa87_core_abstract.v
 read -formal mldsa87_secure_wrapper.v
 read -formal mldsa87_axi_wrapper.v
-read -formal mldsa87_wrapper_formal.sv
-prep -top mldsa87_wrapper_formal
+prep -top mldsa87_axi_wrapper
 
 [files]
 formal/mldsa87_core_abstract.v
 rtl/mldsa87_secure_wrapper.v
 rtl/mldsa87_axi_wrapper.v
-formal/mldsa87_wrapper_formal.sv
