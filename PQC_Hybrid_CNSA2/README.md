@@ -42,7 +42,24 @@ flowchart LR
 
 - **Timing (`10.000 ns` / 100.0 MHz):** `WNS = +0.266 ns`, `WHS = +0.098 ns`, `TNS = 0.000 ns` (0 failing / 15,178 endpoints; Est. Fmax `~102.7 MHz` — single unified 100 MHz clock domain with zero CDC).
 - **Power & DRC:** **0.258 W** total on-chip power (`0.189 W` dynamic), **0 DRC errors**.
-- Full report: [reports/fpga_basys3_hybrid_cnsa2_postroute.txt](reports/fpga_basys3_hybrid_cnsa2_postroute.txt).
+- **Full-System Basys 3 Board + USB-UART Bitstream (`pqc_hybrid_basys3_top`):** **14,220 / 20,800 LUTs (68.37%)**, **6,563 FFs (0 latches)**, **9.5 BRAM**, **9 DSP**, **100.0 MHz closed** (`WNS +0.087 ns`, `WHS +0.028 ns`, 0 failing / 21,086 endpoints, `0.295 W`), **0 DRC errors / 0 warnings** on `write_bitstream`.
+- Full reports: [reports/fpga_basys3_hybrid_cnsa2_postroute.txt](reports/fpga_basys3_hybrid_cnsa2_postroute.txt) · [reports/fpga_basys3_uart_fullsystem_postroute.txt](reports/fpga_basys3_uart_fullsystem_postroute.txt).
+
+### Basys 3 Live USB-UART Demo (`115200 8N1`)
+
+`rtl/fpga/pqc_hybrid_basys3_top.v` wraps the hybrid system with a 64-byte RX-FIFO streaming UART controller (`0xA5` framed commands: `0x01 PING`, `0x10 KEM_KEYGEN`, `0x11 KEM_ENCAPS`, `0x12 KEM_DECAPS`, `0x20 GCM_ENCRYPT`, `0x21 GCM_DECRYPT`, `0x30 SYS_ZEROIZE`). Shared secret `ss` **never touches UART TX**.
+
+- **Board Controls:** `btnC` (`U18`) = Reset · `btnU` (`T18`) = **Hardware Panic Zeroize** (wipes keys & BRAMs immediately).
+- **Status LEDs:** `led[0]` Heartbeat · `led[1]` KEM ready · `led[2]` KEM busy · `led[3]` Internal GCM key loaded (`ss`) · `led[4]` GCM busy · `led[5]` `AUTH_OK` · `led[6]` `AUTH_FAIL` (tamper alert) · `led[7]` Fault.
+
+```bash
+# Build Basys 3 100 MHz compressed bitstream (outputs build/basys3_uart_top/pqc_hybrid_basys3.bit)
+vivado -mode batch -source scripts/build_basys3_bitstream.tcl -tclargs bitstream
+
+# Run live PC <-> Basys 3 CNSA 2.0 demo (or --mode chat)
+pip install pyserial
+python scripts/demo_uart_client.py --port COM4 --mode demo
+```
 
 ### End-to-End XSim Verification (`tb/tb_pqc_cnsa2_hybrid.sv`)
 
@@ -59,10 +76,11 @@ Verified against live **OpenSSL 3.5.4** (`ML-KEM-1024` + `AES-256-GCM`) golden v
 ### Repository Layout
 
 ```text
-rtl/       pqc_cnsa2_hybrid_top.v (connects ../PolyCrypto/rtl and ../AES-256-GCM/rtl)
-tb/        tb_pqc_cnsa2_hybrid.sv + OpenSSL 3.5.4 golden vector (tb/vectors/hybrid_cnsa2.txt)
-scripts/   gen_hybrid_vectors.py, run_checks.py, synth_hybrid_basys3.tcl
-reports/   Basys 3 post-route hierarchical utilization, timing, and power summary
+rtl/          pqc_cnsa2_hybrid_top.v + rtl/fpga/ (Basys 3 UART top, RX/TX PHY, LEDs, Panic Zeroize)
+constraints/  basys3_pqc_hybrid.xdc (Digilent Basys 3 100 MHz clock, UART, buttons, LEDs, SPIx4)
+tb/           tb_pqc_cnsa2_hybrid.sv, tb_pqc_hybrid_uart.sv + OpenSSL 3.5.4 golden vector
+scripts/      gen_hybrid_vectors.py, run_checks.py, synth_hybrid_basys3.tcl, build_basys3_bitstream.tcl, demo_uart_client.py
+reports/      Basys 3 OOC & full-system UART bitstream post-route summaries
 ```
 
 ### Quick Start & Verification
@@ -127,7 +145,24 @@ flowchart LR
 
 - **Timing (`10,000 ns` / 100,0 MHz):** `WNS = +0,266 ns`, `WHS = +0,098 ns`, `TNS = 0,000 ns` (0 ihlal / 15.178 uç nokta; Tahmini Fmax `~102,7 MHz` — CDC gerektirmeyen tek 100 MHz saat).
 - **Güç ve DRC:** **0,258 W** toplam çip içi güç (`0,189 W` dinamik), **0 DRC hatası**.
-- Tam rapor: [reports/fpga_basys3_hybrid_cnsa2_postroute.txt](reports/fpga_basys3_hybrid_cnsa2_postroute.txt).
+- **Tam Sistem Basys 3 Kart + USB-UART Bitstream (`pqc_hybrid_basys3_top`):** **14.220 / 20.800 LUT (%68,37)**, **6.563 FF (0 latch)**, **9,5 BRAM**, **9 DSP**, **100,0 MHz kapalı** (`WNS +0,087 ns`, `WHS +0,028 ns`, 0 ihlal / 21.086 uç nokta, `0,295 W`), `write_bitstream` **0 hata / 0 uyarı**.
+- Tam raporlar: [reports/fpga_basys3_hybrid_cnsa2_postroute.txt](reports/fpga_basys3_hybrid_cnsa2_postroute.txt) · [reports/fpga_basys3_uart_fullsystem_postroute.txt](reports/fpga_basys3_uart_fullsystem_postroute.txt).
+
+### Basys 3 Canlı USB-UART Kart Demosu (`115200 8N1`)
+
+`rtl/fpga/pqc_hybrid_basys3_top.v`, hibrit sistemi 64-byte RX FIFO'lu akış UART köprüsüyle sarar (`0xA5` çerçeveli komutlar: `0x01 PING`, `0x10 KEM_KEYGEN`, `0x11 KEM_ENCAPS`, `0x12 KEM_DECAPS`, `0x20 GCM_ENCRYPT`, `0x21 GCM_DECRYPT`, `0x30 SYS_ZEROIZE`). Paylaşılan sır `ss` **UART TX hattına asla çıkmaz**.
+
+- **Kart Kontrolleri:** `btnC` (`U18`) = Reset · `btnU` (`T18`) = **Fiziksel Acil Sıfırlama (Panic Zeroize)** — basıldığında tüm gizli anahtar ve BRAM'leri anında temizler.
+- **Durum LED'leri:** `led[0]` Yaşam sinyali · `led[1]` KEM hazır · `led[2]` KEM meşgul · `led[3]` Dahili GCM anahtarı (`ss`) yüklü · `led[4]` GCM meşgul · `led[5]` `AUTH_OK` · `led[6]` `AUTH_FAIL` (saldırı/kurcalama uyarısı) · `led[7]` Hata.
+
+```bash
+# Basys 3 100 MHz bitstream üretimi (build/basys3_uart_top/pqc_hybrid_basys3.bit)
+vivado -mode batch -source scripts/build_basys3_bitstream.tcl -tclargs bitstream
+
+# Canlı PC <-> Basys 3 CNSA 2.0 demosu (veya --mode chat)
+pip install pyserial
+python scripts/demo_uart_client.py --port COM4 --mode demo
+```
 
 ### Uçtan Uca XSim Doğrulaması (`tb/tb_pqc_cnsa2_hybrid.sv`)
 
@@ -143,10 +178,11 @@ Canlı **OpenSSL 3.5.4** (`ML-KEM-1024` + `AES-256-GCM`) altın vektörleriyle V
 ### Klasör Yapısı
 
 ```text
-rtl/       pqc_cnsa2_hybrid_top.v (../PolyCrypto/rtl ve ../AES-256-GCM/rtl'yi bağlar)
-tb/        tb_pqc_cnsa2_hybrid.sv + OpenSSL 3.5.4 altın vektörü (tb/vectors/hybrid_cnsa2.txt)
-scripts/   gen_hybrid_vectors.py, run_checks.py, synth_hybrid_basys3.tcl
-reports/   Basys 3 post-route hiyerarşik kaynak, timing ve güç özeti
+rtl/          pqc_cnsa2_hybrid_top.v + rtl/fpga/ (Basys 3 UART üst modülü, RX/TX PHY, LED'ler, Panic Zeroize)
+constraints/  basys3_pqc_hybrid.xdc (Digilent Basys 3 100 MHz saat, UART, butonlar, LED'ler, SPIx4)
+tb/           tb_pqc_cnsa2_hybrid.sv, tb_pqc_hybrid_uart.sv + OpenSSL 3.5.4 altın vektörü
+scripts/      gen_hybrid_vectors.py, run_checks.py, synth_hybrid_basys3.tcl, build_basys3_bitstream.tcl, demo_uart_client.py
+reports/      Basys 3 OOC ve tam-sistem UART bitstream post-route özetleri
 ```
 
 ### Kurulum ve Çalıştırma (Sıfırdan)

@@ -1,0 +1,38 @@
+PQC Hybrid CNSA 2.0 Basys 3 Live UART Full-System — Vivado 2025.2 Post-Route & Bitstream Report
+================================================================================================
+Tool    : AMD Vivado v2025.2 (64-bit, Build 6299465)
+Target  : Digilent Basys 3 — Artix-7 xc7a35tcpg236-1 (Full-System, 100.0 MHz / 10.000 ns on pin W5)
+Top     : pqc_hybrid_basys3_top (pqc_hybrid_uart_top + pqc_cnsa2_hybrid_top + Basys 3 pins)
+XDC     : constraints/basys3_pqc_hybrid.xdc (clk W5, btnC U18, btnU T18, RsRx B18, RsTx A18, led[15:0])
+
+1. Full-System Post-Route Utilization (xc7a35tcpg236-1)
+-------------------------------------------------------
+  Slice LUTs      : 14,220 / 20,800 (68.37%) — Logic: 14,080, DistRAM: 140
+  Slice Registers :  6,563 / 41,600 (15.78%) — Flip-Flops: 6,563, Latches: 0
+  F7 / F8 Muxes   :    282 / 122
+  Block RAM Tiles :    9.5 / 50     (19.00%) — 3x RAMB36E1 + 13x RAMB18E1
+  DSP48E1         :      9 / 90     (10.00%)
+  UART Bridge Cost:    564 LUTs, 958 FFs, 0 BRAM, 0 DSP (includes 64-byte RX FIFO)
+
+2. Post-Route Timing Summary (10.000 ns / 100.0 MHz sys_clk_pin)
+----------------------------------------------------------------
+  WNS  : +0.087 ns (TNS = 0.000 ns, 0 failing / 21,086 endpoints) -> Est. Fmax ~ 100.9 MHz
+  WHS  : +0.028 ns (THS = 0.000 ns, 0 failing / 21,086 endpoints)
+  WPWS : +3.750 ns (TPWS = 0.000 ns, 0 failing / 6,739 endpoints)
+  Result: All user specified timing constraints are met on real Basys 3 pins at 100.0 MHz.
+
+3. Power, DRC & Bitstream Generation
+------------------------------------
+  Total On-Chip Power : 0.295 W (Dynamic: 0.222 W, Static: 0.073 W, Junction Temp: 26.5 C)
+  write_bitstream DRC : 0 Errors, 0 Critical Warnings, 0 Warnings
+  Bitstream Output    : build/basys3_uart_top/pqc_hybrid_basys3.bit (SPIx4 compressed, saved 5,814,144 bits)
+
+4. Bit-Accurate UART XSim Verification (tb_pqc_hybrid_uart.sv + OpenSSL 3.5.4)
+------------------------------------------------------------------------------
+  PASS [1/7] UART PING/STATUS OK (status=0x01, kem_ready=1, key_loaded=0)
+  PASS [2/7] UART Party A KEM_KEYGEN (ek=1568B, dk=3168B OpenSSL exact)
+  PASS [3/7] UART Party B KEM_ENCAPS (ct=1568B exact, ss strictly internal -> led[3]=1)
+  PASS [4/7] UART Party B AES-256-GCM Encrypt (53B CT + 16B Tag OpenSSL exact)
+  PASS [5/7] UART SYS_ZEROIZE wiped key (led[3]=0) & unkeyed GCM rejected (0xFF)
+  PASS [6/7] UART Party A KEM_DECAPS + GCM Decrypt (53B PT exact, auth=0x01, led[5]=1)
+  PASS [7/7] UART tampered CT rejected (auth=0x00, led[6]=1) & btnU panic zeroize cleared board

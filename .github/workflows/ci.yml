@@ -73,7 +73,7 @@ jobs:
       - name: Generate end-to-end OpenSSL 3.5+ hybrid golden vectors
         working-directory: PQC_Hybrid_CNSA2
         run: python3 scripts/gen_hybrid_vectors.py
-      - name: Run end-to-end hybrid RTL simulation (Icarus Verilog)
+      - name: Run end-to-end hybrid & Basys 3 UART RTL simulations (Icarus Verilog)
         working-directory: PQC_Hybrid_CNSA2
         run: |
           set -o pipefail
@@ -81,6 +81,10 @@ jobs:
             ../PolyCrypto/rtl/*.v ../AES-256-GCM/rtl/*.v rtl/*.v tb/tb_pqc_cnsa2_hybrid.sv
           vvp build_hybrid.vvp | tee hybrid.log
           grep -q "PASS tb_pqc_cnsa2_hybrid:" hybrid.log
+          iverilog -g2012 -Wall -s tb_pqc_hybrid_uart -o build_uart.vvp \
+            ../PolyCrypto/rtl/*.v ../AES-256-GCM/rtl/*.v rtl/*.v rtl/fpga/*.v tb/tb_pqc_hybrid_uart.sv
+          vvp build_uart.vvp | tee uart.log
+          grep -q "PASS tb_pqc_hybrid_uart:" uart.log
 
   aes128-pipelined:
     name: AES-128 Pipelined
