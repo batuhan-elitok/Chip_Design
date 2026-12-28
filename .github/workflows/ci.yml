@@ -122,12 +122,13 @@ jobs:
       - name: Install toolchain (GCC, OpenSSL 3.5+, Icarus, Verilator)
         run: apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 gcc libc6-dev openssl iverilog verilator
       - uses: actions/checkout@v4
-      - name: Verilator lint (mldsa87_secure_wrapper)
+      - name: Verilator lint (mldsa87_secure_wrapper & mldsa87_basys3_top)
         working-directory: ML_DSA_87
         run: |
           set -o pipefail
-          verilator --lint-only -Wall -Wno-fatal --top-module mldsa87_secure_wrapper rtl/*.v 2>&1 | tee lint.log
-      - name: Run C exhaustive 23-bit arithmetic, OpenSSL 3.5+ oracle & 8 RTL testbenches
+          verilator --lint-only -Wall -Wno-fatal --top-module mldsa87_secure_wrapper rtl/*.v 2>&1 | tee lint_core.log
+          verilator --lint-only -Wall -Wno-fatal --top-module mldsa87_basys3_top rtl/*.v rtl/fpga/*.v 2>&1 | tee lint_board.log
+      - name: Run C exhaustive, ACVP FIPS 204, OpenSSL 3.5+ oracle & 9 RTL testbenches
         working-directory: ML_DSA_87
         run: |
           set -o pipefail

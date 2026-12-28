@@ -59,10 +59,11 @@ def main():
         run([sys.executable, "scripts/gen_twiddle_rom.py", "--check"])
         run([sys.executable, "scripts/gen_unit_vectors.py"])
         run([sys.executable, "scripts/gen_e2e_vectors.py"])
+        run([sys.executable, "tests/test_acvp_mldsa87.py"])
         run([sys.executable, "tests/test_openssl_oracle.py", *(["--require-oracle"] if a.require_oracle else [])])
 
     tb_dir = P / "tb"
-    rtl_files = sorted(str(p.relative_to(P)) for p in (P / "rtl").glob("*.v")) if (P / "rtl").exists() else []
+    rtl_files = sorted(str(p.relative_to(P)) for p in (P / "rtl").rglob("*.v")) if (P / "rtl").exists() else []
     tb_files = sorted(tb_dir.glob("tb_*.sv")) if tb_dir.exists() else []
 
     if not rtl_files or not tb_files:
