@@ -53,21 +53,26 @@ def main():
     rtl = (
         sorted(str(p) for p in (CHIP_ROOT / 'PolyCrypto' / 'rtl').glob('*.v')) +
         sorted(str(p) for p in (CHIP_ROOT / 'AES-256-GCM' / 'rtl').glob('*.v')) +
-        sorted(str(p) for p in (ROOT / 'rtl').glob('*.v'))
+        sorted(str(p) for p in (ROOT / 'rtl').glob('*.v')) +
+        sorted(str(p) for p in (ROOT / 'rtl' / 'fpga').glob('*.v'))
     )
-    tb = str(ROOT / 'tb' / 'tb_pqc_cnsa2_hybrid.sv')
+    benches = [
+        ('tb_pqc_cnsa2_hybrid', str(ROOT / 'tb' / 'tb_pqc_cnsa2_hybrid.sv'), 'PASS tb_pqc_cnsa2_hybrid:'),
+        ('tb_pqc_hybrid_uart',  str(ROOT / 'tb' / 'tb_pqc_hybrid_uart.sv'),  'PASS tb_pqc_hybrid_uart:'),
+    ]
 
-    run([xvlog, '--sv', '-log', str(xdir / 'xvlog.log'), *rtl, tb])
-    snap = 'tb_pqc_cnsa2_hybrid_snap'
-    run([xelab, 'tb_pqc_cnsa2_hybrid', '-s', snap, '-log', str(xdir / 'xelab.log')])
-    xlog = xdir / 'xsim_tb_pqc_cnsa2_hybrid.log'
-    run([xsim, snap, '-runall', '-log', str(xlog)])
-    txt = xlog.read_text(encoding='utf-8', errors='replace')
-    if any(m in txt for m in ('Fatal:', 'ERROR:', 'FAIL')) or 'PASS tb_pqc_cnsa2_hybrid:' not in txt:
-        print(f'XSIM FAILURE DETECTED in tb_pqc_cnsa2_hybrid (see {xlog})', file=sys.stderr)
-        return 1
+    run([xvlog, '--sv', '-log', str(xdir / 'xvlog.log'), *rtl, *(b[1] for b in benches)])
+    for top, _, pass_marker in benches:
+        snap = f'{top}_snap'
+        run([xelab, top, '-s', snap, '-log', str(xdir / f'xelab_{top}.log')])
+        xlog = xdir / f'xsim_{top}.log'
+        run([xsim, snap, '-runall', '-log', str(xlog)])
+        txt = xlog.read_text(encoding='utf-8', errors='replace')
+        if any(m in txt for m in ('Fatal:', 'ERROR:', 'FAIL')) or pass_marker not in txt:
+            print(f'XSIM FAILURE DETECTED in {top} (see {xlog})', file=sys.stderr)
+            return 1
 
-    print('ALL PQC HYBRID CNSA 2.0 CHECKS PASSED.')
+    print('ALL PQC HYBRID CNSA 2.0 CHECKS PASSED (CORE + BASYS 3 UART).')
     return 0
 
 
